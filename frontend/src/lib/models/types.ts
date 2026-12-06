@@ -335,7 +335,7 @@ export interface ImportWallet {
 }
 
 export interface ImportPreview {
-	source: 'ofx-account' | 'ofx-card' | 'bb-fatura';
+	source: 'ofx-account' | 'ofx-card' | 'bb-fatura' | 'mp-fatura' | 'bradescard-fatura';
 	title: string;
 	period_start: string | null;
 	period_end: string | null;

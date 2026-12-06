@@ -32,7 +32,7 @@ class WalletMatch(BaseModel):
 
 
 class ImportPreview(BaseModel):
-    source: Literal["ofx-account", "ofx-card", "bb-fatura"]
+    source: Literal["ofx-account", "ofx-card", "bb-fatura", "mp-fatura", "bradescard-fatura"]
     title: str
     period_start: Date | None
     period_end: Date | None

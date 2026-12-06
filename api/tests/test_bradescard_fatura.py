@@ -39,3 +39,16 @@ def test_fecha_com_o_total_credito_com_sinal_e_parcela():
 def test_rejeita_outro_pdf():
     with pytest.raises(FaturaError):
         parse_bradescard_text("qualquer coisa")
+
+
+def test_preview_das_tres_faturas_monta_carteira_e_saldo():
+    from bb_fatura import Fatura
+    from mp_fatura import parse_mp_text
+    from routers.finance.imports import _fatura_preview
+    from tests.test_mp_fatura import TEXT as MP
+
+    bc = _fatura_preview(parse_bradescard_text(TEXT))
+    mp = _fatura_preview(parse_mp_text(MP))
+    assert (bc.source, bc.wallet.name, bc.wallet.external_id) == ("bradescard-fatura", "Amazon Prime 3014", "bradescard:3014")
+    assert (mp.source, mp.wallet.external_id) == ("mp-fatura", "mp-card:8939")
+    assert bc.ledger_balance == Decimal("-376.57") and bc.warnings == []
