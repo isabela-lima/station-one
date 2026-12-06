@@ -39,6 +39,14 @@ class Wallet(Base):
     transactions: Mapped[list["Transaction"]] = relationship("Transaction", back_populates="wallet", foreign_keys="Transaction.wallet_id")
 
 
+class CryptoQuote(Base):
+    __tablename__ = "crypto_quotes"
+
+    symbol: Mapped[str] = mapped_column(Text, primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    price_brl: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+
+
 class WalletHolding(Base):
     __tablename__ = "wallet_holdings"
 

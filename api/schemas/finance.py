@@ -35,6 +35,7 @@ class HoldingOut(BaseModel):
     quantity: Decimal
     price: Decimal | None = None  # R$ por unidade; None se a cotação falhou
     value: Decimal | None = None
+    change_pct: Decimal | None = None  # variação da cotação vs. o último dia registrado antes de hoje
 
 
 class WalletOut(BaseModel):
@@ -50,6 +51,7 @@ class WalletOut(BaseModel):
     created_at: datetime
     balance: Decimal = Decimal("0")  # computed field, injected by router (já inclui a reserva)
     holdings: list[HoldingOut] = []  # carteira de investimento: moedas e valor pela cotação
+    value_history: list[Decimal] = []  # valor da carteira por dia (últimos 30) com as quantidades de hoje
     invested: Decimal | None = None  # compras − vendas de cripto nos extratos da mesma instituição
     reserve: Decimal | None = None  # Rende Fácil hoje: informado + movimentos depois da data
     reserve_as_of: Date | None = None  # data em que o usuário informou a reserva
@@ -69,7 +71,8 @@ class ValueSet(BaseModel):
 
 class HoldingSet(BaseModel):
     symbol: str
-    quantity: Decimal
+    quantity: Decimal | None = None  # quantas moedas...
+    value_brl: Decimal | None = None  # ...ou quanto vale em reais hoje (a quantidade sai da cotação)
 
 
 class WalletBalance(BaseModel):

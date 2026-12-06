@@ -188,7 +188,7 @@ export const finance = {
 				method: 'PUT',
 				body: JSON.stringify(body)
 			}),
-		setHolding: (id: string, body: { symbol: string; quantity: number }) =>
+		setHolding: (id: string, body: { symbol: string; quantity?: number; value_brl?: number }) =>
 			request<Wallet>(`/finance/wallets/${id}/holdings`, {
 				method: 'PUT',
 				body: JSON.stringify(body)

@@ -114,7 +114,9 @@ export interface Wallet {
 		quantity: number;
 		price: number | null;
 		value: number | null;
+		change_pct?: number | null;
 	}[];
+	value_history?: number[];
 	invested?: number | null;
 	reserve?: number | null;
 	reserve_as_of?: string | null;

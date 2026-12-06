@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 
 from deps import CurrentUser, DB
 from finance_balance import reserve_now, wallet_balance, wallet_state
-from crypto_quotes import COINS, quotes_brl
+from crypto_quotes import COINS, history, quotes_brl, today_br
 from models.finance import BalanceCheckpoint, Transaction, Wallet, WalletHolding
 from schemas.finance import (
     CategoryType,
@@ -64,16 +64,31 @@ async def wallet_out(db: DB, w: Wallet) -> WalletOut:
 async def _invest_out(db: DB, w: Wallet, out: WalletOut) -> WalletOut:
     rows = (await db.execute(select(WalletHolding).where(WalletHolding.wallet_id == w.id))).scalars().all()
     prices = await quotes_brl()
+    hist = await history(db) if rows else {}
+    today = today_br()
     total = Decimal("0")
     for h in sorted(rows, key=lambda x: x.symbol):
         price = prices.get(h.symbol)
         value = (h.quantity * price).quantize(Decimal("0.01")) if price is not None else None
         total += value or Decimal("0")
-        out.holdings.append(HoldingOut(symbol=h.symbol, name=COINS[h.symbol][1], quantity=h.quantity, price=price, value=value))
+        past = [(d, p) for d, p in hist.get(h.symbol, {}).items() if d < today]
+        change = None
+        if price is not None and past:
+            prev = max(past)[1]
+            change = ((price / prev - 1) * 100).quantize(Decimal("0.01"))
+        out.holdings.append(
+            HoldingOut(symbol=h.symbol, name=COINS[h.symbol][1], quantity=h.quantity, price=price, value=value, change_pct=change)
+        )
     manual, as_of, _ = await wallet_state(db, w.id)  # valor informado à mão (cofre, renda fixa...)
     out.balance, out.balance_as_of = total + manual, as_of
     if not rows:
         return out
+    days = sorted({d for h in rows for d in hist.get(h.symbol, {})})
+    out.value_history = [
+        sum((h.quantity * hist[h.symbol][d] for h in rows), Decimal("0")).quantize(Decimal("0.01"))
+        for d in days
+        if all(d in hist.get(h.symbol, {}) for h in rows)
+    ]
     # investido = o que saiu da conta para comprar cripto, menos o que voltou das vendas
     net = (
         await db.execute(
@@ -164,15 +179,23 @@ async def set_holding(user_id: CurrentUser, db: DB, wallet_id: UUID, body: Holdi
     if not wallet:
         raise HTTPException(status_code=404, detail="Wallet not found")
     symbol = body.symbol.upper()
-    if symbol not in COINS or body.quantity < 0:
-        raise HTTPException(status_code=422, detail="Moeda ou quantidade inválida.")
+    if symbol not in COINS or (body.quantity is None) == (body.value_brl is None):
+        raise HTTPException(status_code=422, detail="Informe a moeda e a quantidade (ou o valor em reais).")
+    quantity = body.quantity
+    if quantity is None:
+        price = (await quotes_brl()).get(symbol)
+        if not price:
+            raise HTTPException(status_code=503, detail="Sem cotação agora: informe a quantidade de moedas.")
+        quantity = body.value_brl / price
+    if quantity < 0:
+        raise HTTPException(status_code=422, detail="Quantidade inválida.")
     h = (
         await db.execute(select(WalletHolding).where(WalletHolding.wallet_id == wallet_id, WalletHolding.symbol == symbol))
     ).scalar_one_or_none()
     if h:
-        h.quantity = body.quantity
+        h.quantity = quantity
     else:
-        db.add(WalletHolding(user_id=UUID(user_id), wallet_id=wallet_id, symbol=symbol, quantity=body.quantity))
+        db.add(WalletHolding(user_id=UUID(user_id), wallet_id=wallet_id, symbol=symbol, quantity=quantity))
     await db.flush()
     return await wallet_out(db, wallet)
 

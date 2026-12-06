@@ -46,6 +46,7 @@
 
 	let coin = $state('BTC');
 	let qty = $state('');
+	let byBrl = $state(false); // digitar em R$ em vez de quantidade de moedas
 	let editingCoin = $state(false);
 	const isCrypto = $derived(
 		(wallet.holdings?.length ?? 0) > 0 || wallet.name.toLowerCase().includes('cripto')
@@ -62,7 +63,10 @@
 		if (!Number.isFinite(n) || n < 0) return showToast('Quantidade inválida', 'error');
 		saving = true;
 		try {
-			await api.finance.wallets.setHolding(wallet.id, { symbol: coin, quantity: n });
+			await api.finance.wallets.setHolding(
+				wallet.id,
+				byBrl ? { symbol: coin, value_brl: n } : { symbol: coin, quantity: n }
+			);
 			editingCoin = false;
 			onChanged();
 		} catch {
@@ -86,9 +90,22 @@
 				saveReserve();
 			}}
 		>
-			<input class="input input-xs w-28" inputmode="decimal" {placeholder} bind:value />
-			<button type="submit" class="btn btn-xs btn-primary" disabled={saving}>Salvar</button>
-			<button type="button" class="btn btn-ghost btn-xs" onclick={() => (editing = false)}>×</button
+			<input
+				class="input input-xs w-28"
+				inputmode="decimal"
+				{placeholder}
+				bind:value
+				disabled={saving}
+			/>
+			<button type="submit" class="btn btn-xs btn-primary" disabled={saving}>
+				{#if saving}<span class="loading loading-xs loading-spinner"></span>{/if}
+				{saving ? 'Salvando…' : 'Salvar'}
+			</button>
+			<button
+				type="button"
+				class="btn btn-ghost btn-xs"
+				disabled={saving}
+				onclick={() => (editing = false)}>×</button
 			>
 		</form>
 	{:else}
@@ -135,11 +152,23 @@
 
 	<div class="relative z-10 mt-2">
 		{#if wallet.type === 'card'}
-			<!-- Cartão não tem "saldo": o que importa é quanto foi gasto nele -->
-			<div class="text-2xl font-bold tracking-tight">
-				{formatCurrency(monthSpent, wallet.currency)}
-			</div>
-			<div class="mt-1 text-[10px] text-base-content/40">gasto em {monthName}</div>
+			<!-- Fatura em aberto: o saldo que o banco informou (negativo = a pagar). Sem ele, o gasto do mês. -->
+			{#if wallet.balance_as_of && wallet.balance < 0}
+				<div class="text-2xl font-bold tracking-tight">
+					{formatCurrency(-wallet.balance, wallet.currency)}
+				</div>
+				<div class="mt-1 text-[10px] text-base-content/40">fatura em aberto</div>
+				<div class="mt-1 text-[10px] text-base-content/40">
+					{formatCurrency(monthSpent, wallet.currency)} gasto em {monthName}
+				</div>
+			{:else}
+				<div class="text-2xl font-bold tracking-tight">
+					{formatCurrency(monthSpent, wallet.currency)}
+				</div>
+				<div class="mt-1 text-[10px] text-base-content/40">
+					{monthSpent === 0 ? `nada lançado em ${monthName}` : `gasto em ${monthName}`}
+				</div>
+			{/if}
 		{:else}
 			<div
 				class="text-2xl font-bold tracking-tight"
@@ -152,14 +181,34 @@
 			{@render valueEditor('Atualizar valor', 'Valor hoje')}
 		{:else if wallet.type === 'invest'}
 			{#each wallet.holdings ?? [] as h (h.symbol)}
-				<div class="mt-1 flex justify-between text-[11px] text-base-content/60">
+				<button
+					type="button"
+					class="mt-1 flex w-full justify-between text-left text-[11px] text-base-content/60 hover:text-base-content"
+					title="Corrigir"
+					onclick={() => {
+						byBrl = false;
+						pickCoin(h.symbol);
+						editingCoin = true;
+					}}
+				>
 					<span>{Number(h.quantity)} {h.symbol}</span>
 					<span>
 						{h.price != null
 							? `cotação ${formatCurrency(Number(h.price), wallet.currency)}`
 							: 'sem cotação'}
+						{#if h.change_pct != null}
+							<span
+								style="color: {Number(h.change_pct) < 0
+									? 'var(--color-error)'
+									: 'var(--color-success)'}"
+							>
+								{Number(h.change_pct) > 0 ? '+' : ''}{Number(h.change_pct)
+									.toFixed(1)
+									.replace('.', ',')}% vs ontem
+							</span>
+						{/if}
 					</span>
-				</div>
+				</button>
 			{/each}
 			{#if wallet.invested != null && (wallet.holdings?.length ?? 0) > 0}
 				{@const result = wallet.balance - Number(wallet.invested)}
@@ -168,6 +217,33 @@
 					<span style="color: {result < 0 ? 'var(--color-error)' : 'var(--color-success)'}">
 						{result < 0 ? '' : '+'}{formatCurrency(result, wallet.currency)}
 					</span>
+				</div>
+			{/if}
+			{#if (wallet.value_history?.length ?? 0) >= 2}
+				{@const pts = wallet.value_history!.map(Number)}
+				{@const lo = Math.min(...pts)}
+				{@const hi = Math.max(...pts)}
+				<svg
+					viewBox="0 0 100 24"
+					class="mt-2 h-6 w-full"
+					preserveAspectRatio="none"
+					aria-hidden="true"
+				>
+					<polyline
+						fill="none"
+						stroke="var(--color-primary)"
+						stroke-width="1.5"
+						vector-effect="non-scaling-stroke"
+						points={pts
+							.map(
+								(v, i) =>
+									`${(i / (pts.length - 1)) * 100},${22 - (hi === lo ? 11 : ((v - lo) / (hi - lo)) * 20)}`
+							)
+							.join(' ')}
+					/>
+				</svg>
+				<div class="text-[10px] text-base-content/40">
+					últimos {pts.length} dias (com a quantidade de hoje)
 				</div>
 			{/if}
 			{#if editingCoin}
@@ -186,15 +262,26 @@
 						<option value="BTC">BTC</option>
 						<option value="ETH">ETH</option>
 					</select>
+					<select class="select w-20 select-xs" bind:value={byBrl} disabled={saving}>
+						<option value={false}>moedas</option>
+						<option value={true}>em R$</option>
+					</select>
 					<input
 						class="input input-xs w-24"
 						inputmode="decimal"
-						placeholder="Quantidade"
+						placeholder={byBrl ? 'Valor em R$' : 'Quantidade'}
 						bind:value={qty}
+						disabled={saving}
 					/>
-					<button type="submit" class="btn btn-xs btn-primary" disabled={saving}>Salvar</button>
-					<button type="button" class="btn btn-ghost btn-xs" onclick={() => (editingCoin = false)}
-						>×</button
+					<button type="submit" class="btn btn-xs btn-primary" disabled={saving}>
+						{#if saving}<span class="loading loading-xs loading-spinner"></span>{/if}
+						{saving ? 'Salvando…' : 'Salvar'}
+					</button>
+					<button
+						type="button"
+						class="btn btn-ghost btn-xs"
+						disabled={saving}
+						onclick={() => (editingCoin = false)}>×</button
 					>
 				</form>
 			{:else}
@@ -206,7 +293,8 @@
 						editingCoin = true;
 					}}
 				>
-					<PiggyBank size={11} /> Informar quantidade
+					<PiggyBank size={11} />
+					{(wallet.holdings?.length ?? 0) > 0 ? 'Corrigir quantidade' : 'Informar quantidade'}
 				</button>
 			{/if}
 		{/if}
@@ -224,7 +312,7 @@
 				)}
 			{/if}
 		{/if}
-		{#if wallet.balance_as_of}
+		{#if wallet.balance_as_of && wallet.type !== 'card'}
 			<div class="mt-1 text-[10px] text-base-content/40">
 				{wallet.type === 'invest' ? 'valor informado' : 'saldo informado pelo banco'} em {brDate(
 					wallet.balance_as_of

@@ -7,6 +7,7 @@ from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
+from crypto_quotes import snapshot_loop
 from database import engine
 from routers.items import router as items_router
 from routers.goals import goals_router
@@ -42,7 +43,9 @@ async def lifespan(_app: FastAPI):
         await asyncio.gather(*(_warm_connection() for _ in range(2)))
     except Exception:  # sem banco na subida (ex.: testes/CI): segue, conecta sob demanda
         pass
+    task = asyncio.create_task(snapshot_loop())  # histórico diário da cotação de cripto
     yield
+    task.cancel()
 
 
 async def _warm_connection() -> None:
