@@ -1,16 +1,20 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { LineChart, Wallet as WalletIcon, ShieldAlert, Activity } from 'lucide-svelte';
+	import { LineChart, Wallet as WalletIcon, ShieldAlert, Activity, Upload } from 'lucide-svelte';
 	import * as api from '$lib/api';
 	import type { FinanceOverview, Transaction } from '$lib/models/types';
 	import WalletCard from './WalletCard.svelte';
 	import TransactionList from './TransactionList.svelte';
+	import ImportDialog from './ImportDialog.svelte';
 
 	let overview = $state<FinanceOverview | null>(null);
 	let transactions = $state<Transaction[]>([]);
 	let loading = $state(true);
+	let importOpen = $state(false);
 
-	onMount(async () => {
+	onMount(load);
+
+	async function load() {
 		try {
 			const [overviewData, txData] = await Promise.all([
 				api.finance.overview(),
@@ -24,7 +28,7 @@
 		} finally {
 			loading = false;
 		}
-	});
+	}
 
 	function formatCurrency(amount: number, currency: string) {
 		return new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(amount);
@@ -40,6 +44,14 @@
 			style="background: color-mix(in oklab, var(--color-info) 12%, transparent); color: var(--color-info)"
 			>HUD</span
 		>
+		<button
+			type="button"
+			class="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-bold"
+			style="background: var(--color-primary); color: var(--color-primary-content)"
+			onclick={() => (importOpen = true)}
+		>
+			<Upload size={14} /> Importar
+		</button>
 	</div>
 
 	{#if loading}
@@ -159,6 +171,8 @@
 		</div>
 	{/if}
 </section>
+
+<ImportDialog bind:open={importOpen} onImported={load} />
 
 <style>
 	.animate-fade-in {

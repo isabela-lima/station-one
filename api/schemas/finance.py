@@ -5,8 +5,12 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-WalletType = Literal["cash", "vr", "inflow"]
-CategoryType = Literal["food", "transport", "health", "personal", "debt", "savings", "pharma", "other"]
+WalletType = Literal["cash", "vr", "inflow", "card"]
+CategoryType = Literal[
+    "food", "transport", "health", "personal", "debt", "savings", "pharma", "other",
+    "salary", "extra_income", "subscriptions", "shopping", "leisure", "bills", "travel",
+]
+TransactionKind = Literal["expense", "income", "transfer", "investment", "adjustment"]
 
 # ─── Wallets ────────────────────────────────────────────
 
@@ -15,6 +19,8 @@ class WalletCreate(BaseModel):
     type: WalletType
     emoji: str = "💵"
     currency: str = "BRL"
+    institution: str | None = None
+    external_id: str | None = None
 
 
 class WalletOut(BaseModel):
@@ -26,6 +32,7 @@ class WalletOut(BaseModel):
     type: str
     emoji: str
     currency: str
+    institution: str | None = None
     created_at: datetime
     balance: Decimal = Decimal("0")  # computed field, injected by router
 
@@ -43,6 +50,7 @@ class TransactionCreate(BaseModel):
     amount: Decimal  # positive = income, negative = expense
     currency: str = "BRL"
     category: CategoryType
+    kind: TransactionKind | None = None  # vazio: entrada se positivo, gasto se negativo
     description: str | None = None
     date: Date | None = None
     is_recurring: bool = False
@@ -59,6 +67,7 @@ class TransactionOut(BaseModel):
     amount: Decimal
     currency: str
     category: str
+    kind: str
     description: str | None
     suggested_wallet_id: UUID | None
     date: Date

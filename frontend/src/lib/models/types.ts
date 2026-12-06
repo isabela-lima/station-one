@@ -101,8 +101,9 @@ export interface Wallet {
 	id: string;
 	user_id: string;
 	name: string;
-	type: 'cash' | 'vr' | 'inflow';
+	type: 'cash' | 'vr' | 'inflow' | 'card';
 	emoji: string;
+	institution?: string | null;
 	currency: string;
 	balance: number;
 	created_at: string;
@@ -114,6 +115,9 @@ export interface WalletSuggestion {
 	reason: string;
 }
 
+/** Só gasto e entrada contam como gasto/renda; o resto mexe no saldo sem contar */
+export type TransactionKind = 'expense' | 'income' | 'transfer' | 'investment' | 'adjustment';
+
 export interface Transaction {
 	id: string;
 	user_id: string;
@@ -121,6 +125,7 @@ export interface Transaction {
 	amount: number;
 	currency: string;
 	category: string;
+	kind: TransactionKind;
 	description?: string;
 	date: string;
 	is_recurring: boolean;
@@ -243,7 +248,14 @@ export type ExpenseCategory =
 	| 'debt'
 	| 'savings'
 	| 'pharma'
-	| 'other';
+	| 'other'
+	| 'salary'
+	| 'extra_income'
+	| 'subscriptions'
+	| 'shopping'
+	| 'leisure'
+	| 'bills'
+	| 'travel';
 
 /** Ações propostas pelo assistente (o usuário revisa antes de aplicar) */
 export type AssistantAction =
@@ -275,4 +287,48 @@ export interface CaptureResponse {
 	wallets: { id: string; name: string }[];
 	model: string;
 	cost_usd: string;
+}
+
+// ─── Importação de extratos e faturas ───────────────────
+
+export interface ImportRow {
+	key: string;
+	date: string;
+	description: string;
+	amount: number;
+	kind: TransactionKind;
+	category: ExpenseCategory;
+	installment_num: number | null;
+	installment_total: number | null;
+	section: string | null;
+	/** já importado antes */
+	duplicate: boolean;
+}
+
+export interface ImportWallet {
+	id: string | null;
+	name: string;
+	type: Wallet['type'];
+	emoji: string;
+	institution: string;
+	external_id: string;
+}
+
+export interface ImportPreview {
+	source: 'ofx-account' | 'ofx-card' | 'bb-fatura';
+	title: string;
+	period_start: string | null;
+	period_end: string | null;
+	wallet: ImportWallet;
+	opening_balance: number | null;
+	opening_date: string | null;
+	warnings: string[];
+	rows: ImportRow[];
+}
+
+export interface ImportResult {
+	wallet_id: string;
+	imported: number;
+	skipped: number;
+	opening_balance_added: boolean;
 }

@@ -29,11 +29,11 @@ async def simulate_purchase(user_id: CurrentUser, db: DB, body: SimulatorRequest
     expense_result = await db.execute(
         select(func.coalesce(func.sum(Transaction.amount), 0)).where(
             Transaction.user_id == uid,
-            Transaction.amount < 0,
+            Transaction.kind == "expense",
             Transaction.date >= thirty_days_ago,
         )
     )
-    total_recent_expense = abs(expense_result.scalar() or Decimal("0"))
+    total_recent_expense = max(-(expense_result.scalar() or Decimal("0")), Decimal("0"))
     avg_daily = total_recent_expense / 30 if total_recent_expense else Decimal("50")
 
     monthly_installment = body.amount / body.installments

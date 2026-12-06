@@ -29,6 +29,7 @@ async def list_budgets(user_id: CurrentUser, db: DB):
         q = select(func.coalesce(func.sum(Transaction.amount), 0)).where(
             Transaction.user_id == UUID(user_id),
             Transaction.category == b.category,
+            Transaction.kind == "expense",
             Transaction.amount < 0,
             Transaction.date >= month_start,
         )

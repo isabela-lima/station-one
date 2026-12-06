@@ -52,6 +52,7 @@ api/supabase/migrations/20261004010000_tasks_missions_journal.sql
 api/supabase/migrations/20261007000000_cleanup_legacy_data.sql
 api/supabase/migrations/20261007010000_task_due_date_as_date.sql
 api/supabase/migrations/20261007020000_assistant_settings_usage.sql
+api/supabase/migrations/20261206000000_finance_import.sql
 ```
 
 As migrações em `api/supabase/migrations/` são idempotentes (podem rodar de novo sem efeito).
@@ -128,7 +129,7 @@ As portas de dev (5173/8000) e as do `./start.sh` (4100/8100) são diferentes, e
 | **Assistente** (✨ ou ⌘K) | Escreva em português (“pagar a fatura sexta, gastei 45 no mercado”) e ele propõe tarefas, gastos, entradas no diário e check-in; nada é gravado antes de você confirmar. Usa a **sua** chave da Anthropic, configurada em Configurações. |
 | **Protocolos** | Hábitos diários com streak 🔥 |
 | **Wishlist** | Lista de desejos com preço atual vs. meta. |
-| **Finanças** | Carteiras, transações, orçamentos e dívidas. |
+| **Finanças** | Carteiras, transações, orçamentos e dívidas. **Importar** lê extrato OFX (BB, Nubank: conta e cartão) e a fatura em PDF do BB; você revisa tipo e categoria antes de gravar, e reimportar o mesmo arquivo não duplica nada. |
 
 ---
 

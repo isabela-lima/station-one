@@ -8,8 +8,17 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 
-CATEGORY_CHOICES = ("food", "transport", "health", "personal", "debt", "savings", "pharma", "other")
-WALLET_TYPE_CHOICES = ("cash", "vr", "inflow")
+CATEGORY_CHOICES = (
+    "food", "transport", "health", "personal", "debt", "savings", "pharma", "other",
+    "salary", "extra_income", "subscriptions", "shopping", "leisure", "bills", "travel",
+)
+WALLET_TYPE_CHOICES = ("cash", "vr", "inflow", "card")
+# Só expense/income entram em gastos e renda; o resto mexe no saldo sem contar como um nem outro.
+KIND_CHOICES = ("expense", "income", "transfer", "investment", "adjustment")
+
+
+def _kind_from_amount(context) -> str:
+    return "income" if context.get_current_parameters()["amount"] > 0 else "expense"
 
 
 class Wallet(Base):
@@ -18,9 +27,11 @@ class Wallet(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    type: Mapped[str] = mapped_column(String(10), nullable=False)  # cash | vr | inflow
+    type: Mapped[str] = mapped_column(String(10), nullable=False)  # cash | vr | inflow | card
     emoji: Mapped[str] = mapped_column(String(10), default="💵")
     currency: Mapped[str] = mapped_column(String(3), default="BRL")
+    institution: Mapped[str | None] = mapped_column(Text)
+    external_id: Mapped[str | None] = mapped_column(Text)  # conta/cartão no arquivo importado
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     transactions: Mapped[list["Transaction"]] = relationship("Transaction", back_populates="wallet", foreign_keys="Transaction.wallet_id")
@@ -35,6 +46,8 @@ class Transaction(Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)  # + income, - expense
     currency: Mapped[str] = mapped_column(String(3), default="BRL")
     category: Mapped[str] = mapped_column(String(20), nullable=False)
+    kind: Mapped[str] = mapped_column(String(12), nullable=False, default=_kind_from_amount)
+    import_key: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
     suggested_wallet_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("wallets.id"))
     date: Mapped[date] = mapped_column(Date, nullable=False, server_default=func.current_date())
