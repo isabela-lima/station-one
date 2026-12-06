@@ -79,6 +79,32 @@
 		}
 	}
 
+	// Patrimônio: o que você tem hoje, separado por onde está.
+	const worth = $derived.by(() => {
+		const ws = overview?.wallets ?? [];
+		const sum = (f: (w: (typeof ws)[number]) => number) => ws.reduce((a, w) => a + f(w), 0);
+		const today = new Date();
+		const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+		const reserve = sum((w) => (w.type === 'cash' ? Number(w.reserve ?? 0) : 0));
+		const checking = sum((w) => (w.type === 'cash' ? Number(w.balance) : 0)) - reserve;
+		const invested = sum((w) => (w.type === 'invest' ? Number(w.balance) : 0));
+		const benefits = sum((w) => (w.type === 'vr' || w.type === 'inflow' ? Number(w.balance) : 0));
+		// fatura ainda não vencida = dívida; vencida conta como paga (o pagamento sai da conta)
+		const cards = sum((w) =>
+			w.type === 'card' && w.balance_as_of && w.balance_as_of >= iso && w.balance < 0
+				? -Number(w.balance)
+				: 0
+		);
+		return {
+			checking,
+			reserve,
+			invested,
+			benefits,
+			cards,
+			total: checking + reserve + invested + benefits - cards
+		};
+	});
+
 	async function selectMonth(m: string) {
 		month = m;
 		summary = await api.finance.summary(m);
@@ -224,6 +250,31 @@
 					</div>
 				</div>
 			</div>
+
+			<!-- Patrimônio -->
+			<div class="grid grid-cols-2 gap-3 md:grid-cols-5">
+				{#each [{ label: 'Patrimônio', value: worth.total, strong: true }, { label: 'Conta corrente', value: worth.checking }, { label: 'Reserva (Rende Fácil)', value: worth.reserve }, { label: 'Investimentos', value: worth.invested }, { label: 'Faturas em aberto', value: -worth.cards }] as t (t.label)}
+					<div
+						class="rounded-xl p-3 {t.strong ? 'col-span-2 md:col-span-1' : ''}"
+						style="background: color-mix(in oklab, var(--color-base-200) 60%, transparent); border: 1px solid color-mix(in oklab, var(--color-primary) {t.strong
+							? 35
+							: 12}%, transparent)"
+					>
+						<div class="text-[10px] tracking-widest text-base-content/50 uppercase">{t.label}</div>
+						<div
+							class="mt-1 text-lg font-bold tracking-tight"
+							style="color: {t.value < 0 ? 'var(--color-error)' : 'var(--color-base-content)'}"
+						>
+							{formatCurrency(t.value, 'BRL')}
+						</div>
+					</div>
+				{/each}
+			</div>
+			{#if worth.benefits !== 0}
+				<div class="-mt-3 text-[11px] text-base-content/40">
+					Inclui {formatCurrency(worth.benefits, 'BRL')} em VR e benefícios.
+				</div>
+			{/if}
 
 			<!-- Wallets -->
 			<div>
