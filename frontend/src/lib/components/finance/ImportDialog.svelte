@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { X, Upload, Loader2, CheckCircle2, AlertTriangle } from 'lucide-svelte';
 	import * as api from '$lib/api';
-	import { CATEGORY_LABELS, KIND_LABELS, kindHasCategory } from '$lib/finance';
+	import { CATEGORY_LABELS, KIND_LABELS, brDate, kindHasCategory, monthLabel } from '$lib/finance';
 	import type {
 		ExpenseCategory,
 		ImportPreview,
@@ -15,8 +15,8 @@
 		onImported
 	}: {
 		open: boolean;
-		/** Chamado depois de gravar, para o painel recarregar carteiras e lançamentos */
-		onImported: (result: ImportResult) => void;
+		/** Chamado depois de gravar, com o mês mais importado, para o painel abrir nele */
+		onImported: (result: ImportResult, month: string | null) => void;
 	} = $props();
 
 	type Draft = ImportRow & { include: boolean };
@@ -65,9 +65,11 @@
 		phase = 'reading';
 		try {
 			const p = await api.finance.imports.preview(file);
+			// A API manda Decimal como texto ("-10.00"): converte aqui, senão a soma vira texto (NaN)
+			p.ledger_balance = p.ledger_balance == null ? null : Number(p.ledger_balance);
 			preview = p;
 			// O que já foi importado vem desmarcado
-			drafts = p.rows.map((r) => ({ ...r, include: !r.duplicate }));
+			drafts = p.rows.map((r) => ({ ...r, amount: Number(r.amount), include: !r.duplicate }));
 			phase = 'review';
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Não consegui ler o arquivo.';
@@ -112,19 +114,36 @@
 					kind: d.kind,
 					category: d.category,
 					installment_num: d.installment_num,
-					installment_total: d.installment_total
+					installment_total: d.installment_total,
+					posted: d.posted
 				})),
-				...(preview.opening_balance && preview.opening_date
-					? { opening_balance: preview.opening_balance, opening_date: preview.opening_date }
+				// O saldo que o banco informa ancora o saldo da conta, em qualquer ordem de envio
+				...(preview.ledger_balance != null && preview.ledger_date
+					? { checkpoint: { as_of: preview.ledger_date, balance: preview.ledger_balance } }
 					: {})
 			});
 			phase = 'done';
-			onImported(result);
+			onImported(result, dominantMonth());
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Não consegui importar.';
 			phase = 'review';
 		}
 	}
+
+	/** Mês com mais lançamentos marcados: é nele que o painel abre depois de importar */
+	function dominantMonth(): string | null {
+		const counts = new Map<string, number>();
+		for (const d of selected)
+			counts.set(d.date.slice(0, 7), (counts.get(d.date.slice(0, 7)) ?? 0) + 1);
+		return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+	}
+
+	/** Quantos lançamentos há em cada mês do arquivo */
+	const byMonth = $derived(
+		[...new Set(drafts.map((d) => d.date.slice(0, 7)))]
+			.sort()
+			.map((m) => ({ month: m, count: drafts.filter((d) => d.date.startsWith(m)).length }))
+	);
 
 	const money = (v: number) =>
 		new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -184,10 +203,19 @@
 				<div>
 					<div class="font-semibold">{preview.title}</div>
 					<div class="muted">
-						{preview.wallet.emoji}
-						{preview.wallet.name}
-						{#if preview.wallet.id}· carteira existente{:else}· <strong>carteira nova</strong>,
-							criada ao importar{/if}
+						Conta: {preview.wallet.emoji}
+						<strong>{preview.wallet.name}</strong>
+						{#if preview.wallet.id}· já existe{:else}· <strong>nova</strong>, criada ao importar{/if}
+					</div>
+					{#if preview.period_start && preview.period_end}
+						<div class="muted">
+							Período: {brDate(preview.period_start)} a {brDate(preview.period_end)}
+						</div>
+					{/if}
+					<div class="months">
+						{#each byMonth as m}
+							<span class="month-chip">{monthLabel(m.month)} · {m.count}</span>
+						{/each}
 					</div>
 				</div>
 			</div>
@@ -195,12 +223,9 @@
 			{#each preview.warnings as w}
 				<div class="warn-box" role="alert"><AlertTriangle size={16} /> {w}</div>
 			{/each}
-			{#if preview.opening_balance}
-				<p class="muted">
-					Vou criar um <strong>saldo inicial de {money(preview.opening_balance)}</strong> para o saldo
-					do app bater com o do banco (o que já havia antes deste arquivo).
-				</p>
-			{/if}
+			{#each preview.notes as n}
+				<p class="muted">{n}</p>
+			{/each}
 			{#if duplicates > 0}
 				<p class="muted">
 					{duplicates} lançamento{duplicates > 1 ? 's' : ''} já importado{duplicates > 1 ? 's' : ''}
@@ -277,6 +302,12 @@
 							? 'm'
 							: ''}{/if}.
 				</p>
+				{#if preview && preview.wallet.type !== 'card'}
+					<p class="muted">
+						Saldo atual de <strong>{preview.wallet.name}</strong>:
+						<strong>{money(Number(result.balance))}</strong>
+					</p>
+				{/if}
 				<button type="button" class="primary-btn" onclick={close}>Fechar</button>
 			</div>
 		{/if}
@@ -330,6 +361,19 @@
 		margin: 0;
 		font-size: 13px;
 		color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+	}
+	.months {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 8px;
+	}
+	.month-chip {
+		padding: 2px 10px;
+		border-radius: 999px;
+		font-size: 12px;
+		text-transform: capitalize;
+		background: color-mix(in oklab, var(--color-primary) 14%, transparent);
 	}
 	.drop {
 		display: flex;

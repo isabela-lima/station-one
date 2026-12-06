@@ -48,6 +48,7 @@ class Transaction(Base):
     category: Mapped[str] = mapped_column(String(20), nullable=False)
     kind: Mapped[str] = mapped_column(String(12), nullable=False, default=_kind_from_amount)
     import_key: Mapped[str | None] = mapped_column(Text)
+    posted_on: Mapped[date | None] = mapped_column(Date)  # quando o banco lançou (date pode ser a da compra)
     description: Mapped[str | None] = mapped_column(Text)
     suggested_wallet_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("wallets.id"))
     date: Mapped[date] = mapped_column(Date, nullable=False, server_default=func.current_date())
@@ -97,4 +98,18 @@ class HealthLog(Base):
     hrv_score: Mapped[int | None] = mapped_column(Integer)   # futuro: Apple Watch
     energy_level: Mapped[int | None] = mapped_column(Integer)  # 1-5
     notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BalanceCheckpoint(Base):
+    """Saldo informado pelo banco num extrato, numa data. Ancora o saldo da conta."""
+
+    __tablename__ = "balance_checkpoints"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    wallet_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("wallets.id"), nullable=False)
+    as_of: Mapped[date] = mapped_column(Date, nullable=False)
+    balance: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    source: Mapped[str] = mapped_column(Text, default="import")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

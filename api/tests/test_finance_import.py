@@ -38,11 +38,18 @@ D = Decimal
         ("IFD*SUSHI BOULEVARD", D("-53.1"), {"is_card": True, "section": "Restaurantes"}, ("expense", "food")),
         ("DELL", D("-234.58"), {"is_card": True, "section": "Compras parceladas"}, ("expense", "shopping")),
         ("CASHBACK", D("25.54"), {"is_card": True}, ("expense", "other")),  # abate o gasto do cartão
+        ("Mercadolivre*Mercadol - Parcela 9/10", D("-447.49"), {"is_card": True}, ("expense", "shopping")),
+        ("SUPERMERCADO BOM PRECO", D("-80"), {}, ("expense", "food")),
         ("Qualquer coisa", D("-10"), {}, ("expense", "other")),
     ],
 )
 def test_suggest(desc, amount, kwargs, expected):
     assert suggest(desc, amount, **kwargs) == expected
+
+
+def test_rows_carry_the_posted_date_and_months_are_listed():
+    p = _ofx_preview(parse_ofx(BB))
+    assert p.rows[0].date == date(2026, 12, 30) and p.rows[0].posted == date(2027, 1, 5)  # compra x lançamento
 
 
 def test_bb_account_preview():
@@ -51,22 +58,22 @@ def test_bb_account_preview():
     assert p.wallet.external_id == "ofx:1:11111-1"
     kinds = {r.description.split(" — ")[0]: r.kind for r in p.rows}
     assert kinds["BB Rende Fácil"] == "transfer"
-    assert p.opening_balance == D("14.00")  # 74,50 do banco − 60,50 dos lançamentos
+    assert (p.ledger_balance, p.ledger_date) == (D("74.50"), date(2027, 1, 10))  # saldo que o banco informa
 
 
-def test_nubank_account_opening_balance_and_name():
+def test_nubank_account_ledger_balance_and_name():
     p = _ofx_preview(parse_ofx(NUBANK))
     assert p.wallet.name == "Nubank — conta"
-    assert p.opening_balance == D("708.91")
-    assert p.opening_date == date(2026, 10, 31)  # véspera do início do extrato
+    assert (p.ledger_balance, p.ledger_date) == (D("1000.00"), date(2026, 11, 30))
 
 
 def test_nubank_card_preview():
     p = _ofx_preview(parse_ofx(NUBANK_CARD))
-    assert (p.source, p.wallet.type, p.opening_balance) == ("ofx-card", "card", None)
+    assert (p.source, p.wallet.type, p.ledger_balance) == ("ofx-card", "card", None)  # cartão não tem saldo de conta
     refund, parcela, _ = p.rows
     assert refund.kind == "expense" and refund.amount > 0  # estorno abate o gasto
     assert parcela.installment_num == 9
+    assert parcela.description == "Loja*Exemplo"  # o "Parcela 9/10" vai no selo, não no texto
 
 
 def test_bb_fatura_preview_reconciles_and_maps_sections():
@@ -77,6 +84,16 @@ def test_bb_fatura_preview_reconciles_and_maps_sections():
     assert by_desc["PGTO. CASH AG. 0000 000000000 000"].kind == "transfer"
     assert by_desc["OPENROUTER, INC OPENROUTER.AI"].category == "subscriptions"
     assert by_desc["DELL ELDORADO DO"].category == "shopping"
+
+
+def test_fatura_installments_are_dated_on_the_invoice_not_the_old_purchase():
+    f = parse_fatura_text(FATURA)
+    assert f.closing == date(2027, 1, 5)
+    p = _fatura_preview(f)
+    by_desc = {r.description: r for r in p.rows}
+    assert by_desc["DELL ELDORADO DO"].date == date(2027, 1, 5)  # compra era de 20/11; a parcela é desta fatura
+    assert by_desc["OPENROUTER, INC OPENROUTER.AI"].date == date(2027, 1, 10)  # compra à vista: data da compra
+    assert any("parcela" in n for n in p.notes)
 
 
 def test_fatura_preview_warns_when_items_do_not_match_total():

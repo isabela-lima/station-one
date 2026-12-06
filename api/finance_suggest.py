@@ -34,7 +34,8 @@ _SECTION = {
 }
 
 _KEYWORDS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"ifood|ifd\*|restaurant|burger|mcdonald|sushi|delale|lanchonete|padaria|mercado|supermerc"), "food"),
+    (re.compile(r"ifood|ifd\*|restaurant|burger|mcdonald|sushi|delale|lanchonete|padaria|supermerc|mercadinho|atacad|hortifruti|assai|carrefour"), "food"),
+    (re.compile(r"mercadolivre|mercado livre|amazon|magalu|shopee|aliexpress|shein|americanas"), "shopping"),
     (re.compile(r"\buber\b|\b99\b|auto posto|posto |estaciona"), "transport"),
     (re.compile(r"spotify|netflix|telecine|apple\.com/bill|microsoft|google|openrouter|paddle|youtube|prime"), "subscriptions"),
     (re.compile(r"farmacia|drogaria|drogasil|pacheco|raia"), "pharma"),

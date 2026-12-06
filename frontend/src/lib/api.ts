@@ -14,6 +14,7 @@ import type {
 	ImportPreview,
 	ImportResult,
 	ImportRow,
+	MonthSummary,
 	Goal,
 	Habit,
 	HealthLog,
@@ -144,6 +145,7 @@ export const wishlist = {
 // ─── Finance ──────────────────────────────────────────────
 
 export const finance = {
+	summary: (month: string) => request<MonthSummary>(`/finance/summary?month=${month}`),
 	imports: {
 		preview: (file: File) => {
 			const form = new FormData();
@@ -166,9 +168,9 @@ export const finance = {
 				| 'category'
 				| 'installment_num'
 				| 'installment_total'
+				| 'posted'
 			>[];
-			opening_balance?: number;
-			opening_date?: string;
+			checkpoint?: { as_of: string; balance: number };
 		}) =>
 			request<ImportResult>('/finance/import/commit', {
 				method: 'POST',
@@ -187,7 +189,7 @@ export const finance = {
 	},
 
 	transactions: {
-		list: (params?: { wallet_id?: string; category?: string }) => {
+		list: (params?: { wallet_id?: string; category?: string; month?: string; limit?: number }) => {
 			const q = new URLSearchParams(params as Record<string, string>);
 			return request<Transaction[]>(`/finance/transactions?${q}`);
 		},

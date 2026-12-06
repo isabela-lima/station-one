@@ -17,6 +17,7 @@ class ImportRow(BaseModel):
     category: CategoryType
     installment_num: int | None = None
     installment_total: int | None = None
+    posted: Date | None = None  # quando o banco lançou (a `date` pode ser a da compra)
     section: str | None = None  # categoria que o banco deu (fatura do BB)
     duplicate: bool = False  # já importado antes
 
@@ -36,9 +37,11 @@ class ImportPreview(BaseModel):
     period_start: Date | None
     period_end: Date | None
     wallet: WalletMatch
-    opening_balance: Decimal | None = None  # saldo de antes do extrato (só carteira sem lançamentos)
-    opening_date: Date | None = None
-    warnings: list[str] = []
+    ledger_balance: Decimal | None = None  # saldo que o banco informa no extrato (só conta)
+    ledger_date: Date | None = None
+    months: list[str] = []  # meses (AAAA-MM) que o arquivo cobre
+    notes: list[str] = []  # avisos informativos (período já importado, saldo de referência)
+    warnings: list[str] = []  # problemas (buraco entre períodos, fatura que não fecha)
     rows: list[ImportRow]
 
 
@@ -51,14 +54,19 @@ class CommitRow(BaseModel):
     category: CategoryType
     installment_num: int | None = None
     installment_total: int | None = None
+    posted: Date | None = None
+
+
+class Checkpoint(BaseModel):
+    as_of: Date
+    balance: Decimal
 
 
 class ImportCommit(BaseModel):
     wallet_id: UUID | None = None
     new_wallet: WalletCreate | None = None
     rows: list[CommitRow] = Field(max_length=3000)
-    opening_balance: Decimal | None = None
-    opening_date: Date | None = None
+    checkpoint: Checkpoint | None = None  # saldo do banco no extrato: ancora o saldo da conta
 
     @model_validator(mode="after")
     def _one_wallet(self):
@@ -71,4 +79,5 @@ class ImportResult(BaseModel):
     wallet_id: UUID
     imported: int
     skipped: int  # já existiam
-    opening_balance_added: bool
+    checkpoint_saved: bool
+    balance: Decimal  # saldo atual da carteira depois de importar

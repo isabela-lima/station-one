@@ -1,7 +1,13 @@
 <script lang="ts">
 	import type { Wallet } from '$lib/models/types';
+	import { brDate } from '$lib/finance';
+	import { AlertTriangle } from 'lucide-svelte';
 
-	let { wallet }: { wallet: Wallet } = $props();
+	let {
+		wallet,
+		monthSpent = 0,
+		monthName = ''
+	}: { wallet: Wallet; monthSpent?: number; monthName?: string } = $props();
 
 	function formatCurrency(amount: number, currency: string) {
 		return new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(amount);
@@ -39,11 +45,33 @@
 	</div>
 
 	<div class="relative z-10 mt-2">
-		<div
-			class="text-2xl font-bold tracking-tight"
-			style="color: {wallet.balance < 0 ? 'var(--color-error)' : 'var(--color-base-content)'}"
-		>
-			{formatCurrency(wallet.balance, wallet.currency)}
-		</div>
+		{#if wallet.type === 'card'}
+			<!-- Cartão não tem "saldo": o que importa é quanto foi gasto nele -->
+			<div class="text-2xl font-bold tracking-tight">
+				{formatCurrency(monthSpent, wallet.currency)}
+			</div>
+			<div class="mt-1 text-[10px] text-base-content/40">gasto em {monthName}</div>
+		{:else}
+			<div
+				class="text-2xl font-bold tracking-tight"
+				style="color: {wallet.balance < 0 ? 'var(--color-error)' : 'var(--color-base-content)'}"
+			>
+				{formatCurrency(wallet.balance, wallet.currency)}
+			</div>
+		{/if}
+		{#if wallet.balance_as_of}
+			<div class="mt-1 text-[10px] text-base-content/40">
+				saldo informado pelo banco em {brDate(wallet.balance_as_of)}
+			</div>
+		{/if}
+		{#each wallet.gaps ?? [] as gap}
+			<div class="mt-1 flex items-start gap-1 text-[10px] text-warning">
+				<AlertTriangle size={11} class="mt-px shrink-0" />
+				Faltam lançamentos entre {brDate(gap.start)} e {brDate(gap.end)} (≈ {formatCurrency(
+					Math.abs(Number(gap.missing)),
+					wallet.currency
+				)})
+			</div>
+		{/each}
 	</div>
 </div>

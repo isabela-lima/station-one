@@ -44,6 +44,7 @@ class FaturaItem:
 @dataclass(frozen=True)
 class Fatura:
     due: date
+    closing: date | None  # "Fatura fechada em"
     total: Decimal  # "Total da Fatura": o que foi cobrado/pago
     previous_balance: Decimal
     items: list[FaturaItem] = field(default_factory=list)
@@ -65,6 +66,7 @@ _PARC = re.compile(r"\s*\bPARC\s+(\d+)/(\d+)\b\s*", re.I)
 _PREVIOUS = re.compile(rf"SALDO FATURA ANTERIOR\s+(?:[A-Z]{{2}}\s+)?R\$\s*({_MONEY})")
 _TOTAL = re.compile(rf"Total da Fatura\s+R\$\s*({_MONEY})")
 _DUE = re.compile(r"Vencimento.*?(\d{2})/(\d{2})/(\d{4})", re.S)
+_CLOSING = re.compile(r"Fatura fechada em\s+(\d{2})/(\d{2})/(\d{4})")
 _NOISE = re.compile(r"^(Página\s+\d+/\d+|\*\*\*|Cotação do Dólar|Data\s+Descrição|Total da Fatura|SALDO FATURA)", re.I)
 
 
@@ -144,4 +146,6 @@ def parse_fatura_text(text: str) -> Fatura:
 
     if not items:
         raise FaturaError("Nenhum lançamento encontrado na fatura.")
-    return Fatura(due=due, total=_money(total_m[1]), previous_balance=_money(prev_m[1]), items=items)
+    closing_m = _CLOSING.search(text)
+    closing = date(int(closing_m[3]), int(closing_m[2]), int(closing_m[1])) if closing_m else None
+    return Fatura(due=due, closing=closing, total=_money(total_m[1]), previous_balance=_money(prev_m[1]), items=items)

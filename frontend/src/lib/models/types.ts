@@ -106,6 +106,10 @@ export interface Wallet {
 	institution?: string | null;
 	currency: string;
 	balance: number;
+	/** data do último saldo informado pelo banco (extrato importado) */
+	balance_as_of?: string | null;
+	/** intervalos em que faltam lançamentos entre dois saldos do banco */
+	gaps?: { start: string; end: string; missing: number }[];
 	created_at: string;
 }
 
@@ -300,6 +304,8 @@ export interface ImportRow {
 	category: ExpenseCategory;
 	installment_num: number | null;
 	installment_total: number | null;
+	/** quando o banco lançou (a data do lançamento pode ser a da compra) */
+	posted: string | null;
 	section: string | null;
 	/** já importado antes */
 	duplicate: boolean;
@@ -320,8 +326,12 @@ export interface ImportPreview {
 	period_start: string | null;
 	period_end: string | null;
 	wallet: ImportWallet;
-	opening_balance: number | null;
-	opening_date: string | null;
+	/** saldo que o banco informa no extrato (só conta) */
+	ledger_balance: number | null;
+	ledger_date: string | null;
+	/** meses (AAAA-MM) que o arquivo cobre */
+	months: string[];
+	notes: string[];
 	warnings: string[];
 	rows: ImportRow[];
 }
@@ -330,5 +340,17 @@ export interface ImportResult {
 	wallet_id: string;
 	imported: number;
 	skipped: number;
-	opening_balance_added: boolean;
+	checkpoint_saved: boolean;
+	/** saldo atual da carteira depois de importar */
+	balance: number;
+}
+
+export interface MonthSummary {
+	month: string;
+	spent: number;
+	income: number;
+	by_category: { category: string; amount: number }[];
+	by_wallet: { wallet_id: string | null; spent: number; income: number }[];
+	/** meses que têm lançamentos, do mais recente ao mais antigo */
+	months: string[];
 }

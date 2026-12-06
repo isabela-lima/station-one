@@ -1,34 +1,110 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { LineChart, Wallet as WalletIcon, ShieldAlert, Activity, Upload } from 'lucide-svelte';
+	import {
+		LineChart,
+		Wallet as WalletIcon,
+		ShieldAlert,
+		Activity,
+		Upload,
+		ChevronLeft,
+		ChevronRight
+	} from 'lucide-svelte';
 	import * as api from '$lib/api';
-	import type { FinanceOverview, Transaction } from '$lib/models/types';
+	import { CATEGORY_LABELS, currentMonth, monthLabel } from '$lib/finance';
+	import type {
+		ExpenseCategory,
+		FinanceOverview,
+		ImportResult,
+		MonthSummary,
+		Transaction
+	} from '$lib/models/types';
 	import WalletCard from './WalletCard.svelte';
 	import TransactionList from './TransactionList.svelte';
 	import ImportDialog from './ImportDialog.svelte';
 
 	let overview = $state<FinanceOverview | null>(null);
+	let summary = $state<MonthSummary | null>(null);
 	let transactions = $state<Transaction[]>([]);
+	let month = $state<string | null>(null);
+	let walletFilter = $state<string | null>(null);
 	let loading = $state(true);
 	let importOpen = $state(false);
 
-	onMount(load);
+	onMount(() => load());
 
-	async function load() {
+	/** `focus`: mês a abrir (ex.: o que acabou de ser importado). Sem ele, mantém o mês atual da tela. */
+	async function load(focus: string | null = null) {
 		try {
-			const [overviewData, txData] = await Promise.all([
-				api.finance.overview(),
-				api.finance.transactions.list()
-			]);
-			overview = overviewData;
-			// Pega as 5 ultimas transacoes
-			transactions = txData.slice(0, 5);
+			const ov = await api.finance.overview();
+			let target = focus ?? month ?? currentMonth();
+			let sum = await api.finance.summary(target);
+			// Primeira abertura: se este mês não tem nada, abre no mais recente que tem
+			if (!focus && month === null && sum.months.length && !sum.months.includes(target)) {
+				target = sum.months[0];
+				sum = await api.finance.summary(target);
+			}
+			overview = ov;
+			summary = sum;
+			month = target;
+			await loadTransactions();
 		} catch (e) {
 			console.error('Erro ao carregar dados financeiros:', e);
 		} finally {
 			loading = false;
 		}
 	}
+
+	async function loadTransactions() {
+		if (!month) return;
+		transactions = await api.finance.transactions.list({
+			month,
+			limit: 1000,
+			...(walletFilter ? { wallet_id: walletFilter } : {})
+		});
+	}
+
+	async function selectMonth(m: string) {
+		month = m;
+		summary = await api.finance.summary(m);
+		await loadTransactions();
+	}
+
+	async function selectWallet(id: string | null) {
+		walletFilter = id;
+		await loadTransactions();
+	}
+
+	function onImported(_result: ImportResult, importedMonth: string | null) {
+		walletFilter = null;
+		load(importedMonth);
+	}
+
+	// Mês anterior/seguinte *com dados* (a API lista só os meses que têm lançamentos)
+	const older = $derived(month ? summary?.months.find((m) => m < month!) : undefined);
+	const newer = $derived(
+		month ? [...(summary?.months ?? [])].reverse().find((m) => m > month!) : undefined
+	);
+
+	// Com uma conta filtrada, os totais são só dela
+	const totals = $derived.by(() => {
+		if (!summary) return { spent: 0, income: 0 };
+		if (!walletFilter) return summary;
+		return summary.by_wallet.find((w) => w.wallet_id === walletFilter) ?? { spent: 0, income: 0 };
+	});
+
+	// Categorias do que está na tela (respeita a conta escolhida); estorno abate
+	const byCategory = $derived.by(() => {
+		const sums = new Map<string, number>();
+		for (const t of transactions) {
+			if (t.kind !== 'expense') continue;
+			sums.set(t.category, (sums.get(t.category) ?? 0) - Number(t.amount));
+		}
+		return [...sums.entries()]
+			.filter(([, v]) => v > 0)
+			.sort((a, b) => b[1] - a[1])
+			.slice(0, 6);
+	});
+	const maxCategory = $derived(byCategory[0]?.[1] ?? 1);
 
 	function formatCurrency(amount: number, currency: string) {
 		return new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(amount);
@@ -142,23 +218,95 @@
 				</div>
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
 					{#each overview.wallets as wallet (wallet.id)}
-						<WalletCard {wallet} />
+						<WalletCard
+							{wallet}
+							monthSpent={summary?.by_wallet.find((w) => w.wallet_id === wallet.id)?.spent ?? 0}
+							monthName={month ? monthLabel(month) : ''}
+						/>
 					{/each}
 				</div>
 			</div>
 
-			<!-- Transactions -->
+			<!-- Mês -->
 			<div>
-				<div class="mb-3 flex items-center justify-between">
-					<h3 class="text-xs font-semibold tracking-widest text-base-content/50 uppercase">
-						Últimas Transações
+				<div class="mb-3 flex flex-wrap items-center gap-2">
+					<button
+						type="button"
+						class="nav-btn"
+						aria-label="Mês anterior"
+						disabled={!older}
+						onclick={() => older && selectMonth(older)}><ChevronLeft size={16} /></button
+					>
+					<h3 class="min-w-40 text-center text-sm font-semibold capitalize">
+						{month ? monthLabel(month) : ''}
 					</h3>
+					<button
+						type="button"
+						class="nav-btn"
+						aria-label="Próximo mês"
+						disabled={!newer}
+						onclick={() => newer && selectMonth(newer)}><ChevronRight size={16} /></button
+					>
 				</div>
+
+				<div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar por conta">
+					<button
+						type="button"
+						class="acct"
+						class:on={walletFilter === null}
+						onclick={() => selectWallet(null)}>Todas as contas</button
+					>
+					{#each overview.wallets as w (w.id)}
+						<button
+							type="button"
+							class="acct"
+							class:on={walletFilter === w.id}
+							onclick={() => selectWallet(w.id)}>{w.emoji} {w.name}</button
+						>
+					{/each}
+				</div>
+
+				<div class="mb-4 grid grid-cols-3 gap-3">
+					<div class="stat-tile">
+						<div class="stat-label">Gastos</div>
+						<div class="stat-value">{formatCurrency(totals.spent, 'BRL')}</div>
+					</div>
+					<div class="stat-tile">
+						<div class="stat-label">Entradas</div>
+						<div class="stat-value text-success">{formatCurrency(totals.income, 'BRL')}</div>
+					</div>
+					<div class="stat-tile">
+						<div class="stat-label">Sobrou no mês</div>
+						<div class="stat-value" class:text-error={totals.income - totals.spent < 0}>
+							{formatCurrency(totals.income - totals.spent, 'BRL')}
+						</div>
+					</div>
+				</div>
+
+				{#if byCategory.length > 0}
+					<ul class="mb-4 space-y-1.5">
+						{#each byCategory as [category, amount] (category)}
+							<li class="flex items-center gap-3 text-xs">
+								<span class="w-28 shrink-0 text-base-content/60"
+									>{CATEGORY_LABELS[category as ExpenseCategory] ?? category}</span
+								>
+								<span class="h-2 flex-1 overflow-hidden rounded-full bg-base-300">
+									<span
+										class="block h-full rounded-full"
+										style="width: {(amount / maxCategory) * 100}%; background: var(--color-primary)"
+									></span>
+								</span>
+								<span class="w-24 text-right tabular-nums">{formatCurrency(amount, 'BRL')}</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+
 				<div
 					class="rounded-xl p-2"
 					style="background: rgba(0,0,0,0.1); border: 1px solid color-mix(in oklab, var(--color-base-content) 5%, transparent);"
 				>
-					<TransactionList {transactions} />
+					<TransactionList {transactions} grouped />
 				</div>
 			</div>
 		</div>
@@ -172,9 +320,58 @@
 	{/if}
 </section>
 
-<ImportDialog bind:open={importOpen} onImported={load} />
+<ImportDialog bind:open={importOpen} {onImported} />
 
 <style>
+	.nav-btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 999px;
+		cursor: pointer;
+	}
+	.nav-btn:hover:not(:disabled) {
+		background: var(--color-base-300);
+	}
+	.nav-btn:disabled {
+		opacity: 0.3;
+		cursor: default;
+	}
+	.acct {
+		min-height: 34px;
+		padding: 0 12px;
+		border-radius: 999px;
+		font-size: 12px;
+		font-weight: 600;
+		border: 1px solid var(--color-base-300);
+		cursor: pointer;
+	}
+	.acct.on {
+		background: var(--color-primary);
+		border-color: var(--color-primary);
+		color: var(--color-primary-content);
+	}
+	.stat-tile {
+		padding: 12px 14px;
+		border-radius: var(--radius-field);
+		background: var(--color-base-200);
+		border: 1px solid var(--color-base-300);
+	}
+	.stat-label {
+		font-size: 11px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: color-mix(in oklab, var(--color-base-content) 50%, transparent);
+	}
+	.stat-value {
+		margin-top: 2px;
+		font-size: 18px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
 	.animate-fade-in {
 		animation: fadeIn 0.4s ease-out forwards;
 	}

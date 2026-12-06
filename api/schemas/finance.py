@@ -23,6 +23,12 @@ class WalletCreate(BaseModel):
     external_id: str | None = None
 
 
+class WalletGap(BaseModel):
+    start: Date  # saldo do banco anterior
+    end: Date  # saldo do banco seguinte
+    missing: Decimal  # diferença que os lançamentos importados não explicam
+
+
 class WalletOut(BaseModel):
     model_config = {"from_attributes": True}
 
@@ -35,6 +41,8 @@ class WalletOut(BaseModel):
     institution: str | None = None
     created_at: datetime
     balance: Decimal = Decimal("0")  # computed field, injected by router
+    balance_as_of: Date | None = None  # data do último saldo informado pelo banco
+    gaps: list[WalletGap] = []  # intervalos em que faltam lançamentos
 
 
 class WalletBalance(BaseModel):

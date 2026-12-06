@@ -5,12 +5,14 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select
 
 from deps import CurrentUser, DB
+from finance_balance import wallet_balance, wallet_state
 from models.finance import Transaction, Wallet
 from schemas.finance import (
     CategoryType,
     TransactionCreate,
     TransactionOut,
     WalletCreate,
+    WalletGap,
     WalletOut,
     WalletSuggestion,
 )
@@ -41,6 +43,15 @@ CATEGORY_REASONS: dict[CategoryType, str] = {
 router = APIRouter(prefix="/finance/wallets", tags=["finance"])
 
 
+async def wallet_out(db: DB, w: Wallet) -> WalletOut:
+    """Carteira com saldo ancorado no banco e os buracos que o histórico ainda tem."""
+    balance, as_of, gaps = await wallet_state(db, w.id)
+    out = WalletOut.model_validate(w)
+    out.balance, out.balance_as_of = balance, as_of
+    out.gaps = [WalletGap(start=g.start, end=g.end, missing=g.missing) for g in gaps]
+    return out
+
+
 @router.get("", response_model=list[WalletOut])
 async def list_wallets(user_id: CurrentUser, db: DB):
     result = await db.execute(
@@ -50,9 +61,7 @@ async def list_wallets(user_id: CurrentUser, db: DB):
     # inject computed balance
     output = []
     for w in wallets:
-        balance = await _compute_balance(db, w.id)
-        out = WalletOut.model_validate(w)
-        out.balance = balance
+        out = await wallet_out(db, w)
         output.append(out)
     return output
 
@@ -96,9 +105,4 @@ async def suggest_wallet(
 
 
 async def _compute_balance(db: DB, wallet_id: UUID) -> Decimal:
-    result = await db.execute(
-        select(func.coalesce(func.sum(Transaction.amount), 0)).where(
-            Transaction.wallet_id == wallet_id
-        )
-    )
-    return result.scalar() or Decimal("0")
+    return await wallet_balance(db, wallet_id)
