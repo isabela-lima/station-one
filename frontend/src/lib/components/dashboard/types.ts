@@ -26,8 +26,8 @@ export type CreatableSection = Exclude<Section, 'today' | 'journal' | 'settings'
 
 /** Ordem da navegação; `color` mapeia para a classe .sec-<color> (tokens do tema) */
 export const SECTIONS = [
-	{ id: 'today', label: 'Hoje', color: 'today', Icon: Sun },
 	{ id: 'finance', label: 'Finanças', color: 'finance', Icon: LineChart },
+	{ id: 'today', label: 'Hoje', color: 'today', Icon: Sun },
 	{ id: 'operations', label: 'Tarefas', color: 'ops', Icon: Zap },
 	{ id: 'missions', label: 'Projetos', color: 'missions', Icon: Target },
 	{ id: 'protocols', label: 'Hábitos', color: 'protocols', Icon: FlameKindling },

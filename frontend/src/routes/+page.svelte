@@ -104,7 +104,7 @@
 		);
 	}
 
-	let activeSection = $state<Section>('today');
+	let activeSection = $state<Section>('finance');
 	let selectedType = $state<FormType>('task');
 	let createOpen = $state(false);
 	let createKind = $state<CreatableSection>('operations');
