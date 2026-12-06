@@ -69,6 +69,23 @@ async def audit_wallet(db: DB, wallet_id: UUID) -> list[Gap]:
     return gaps
 
 
+async def reserve_now(db: DB, wallet) -> Decimal | None:
+    """Rende Fácil hoje = o informado − o que foi aplicado (+resgatado) depois da data informada.
+    Aplicação sai da conta (negativo) e entra na reserva; por isso o sinal invertido."""
+    if wallet.reserve_balance is None or wallet.reserve_as_of is None:
+        return None
+    moved = (
+        await db.execute(
+            select(func.coalesce(func.sum(Transaction.amount), 0)).where(
+                Transaction.wallet_id == wallet.id,
+                Transaction.description.ilike("%rende f_cil%"),
+                _posted() > wallet.reserve_as_of,
+            )
+        )
+    ).scalar() or ZERO
+    return wallet.reserve_balance - moved
+
+
 async def wallet_state(db: DB, wallet_id: UUID) -> tuple[Decimal, date | None, list[Gap]]:
     """(saldo atual, data do último saldo do banco, buracos entre saldos do banco)"""
     as_of = (

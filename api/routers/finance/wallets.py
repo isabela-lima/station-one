@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select
 
 from deps import CurrentUser, DB
-from finance_balance import wallet_balance, wallet_state
+from finance_balance import reserve_now, wallet_balance, wallet_state
 from models.finance import Transaction, Wallet
 from schemas.finance import (
     CategoryType,
@@ -13,6 +13,7 @@ from schemas.finance import (
     TransactionOut,
     WalletCreate,
     WalletGap,
+    ReserveSet,
     WalletOut,
     WalletSuggestion,
 )
@@ -47,7 +48,9 @@ async def wallet_out(db: DB, w: Wallet) -> WalletOut:
     """Carteira com saldo ancorado no banco e os buracos que o histórico ainda tem."""
     balance, as_of, gaps = await wallet_state(db, w.id)
     out = WalletOut.model_validate(w)
-    out.balance, out.balance_as_of = balance, as_of
+    reserve = await reserve_now(db, w)
+    out.reserve = reserve
+    out.balance, out.balance_as_of = balance + (reserve or Decimal("0")), as_of
     out.gaps = [WalletGap(start=g.start, end=g.end, missing=g.missing) for g in gaps]
     return out
 
@@ -75,6 +78,22 @@ async def create_wallet(user_id: CurrentUser, db: DB, body: WalletCreate):
     out = WalletOut.model_validate(wallet)
     out.balance = Decimal("0")
     return out
+
+
+@router.put("/{wallet_id}/reserve", response_model=WalletOut)
+async def set_reserve(user_id: CurrentUser, db: DB, wallet_id: UUID, body: ReserveSet):
+    wallet = (
+        await db.execute(select(Wallet).where(Wallet.id == wallet_id, Wallet.user_id == UUID(user_id)))
+    ).scalar_one_or_none()
+    if not wallet:
+        raise HTTPException(status_code=404, detail="Wallet not found")
+    # `body.balance` é o saldo que o app do banco mostra; o que sobra além da conta é o Rende Fácil.
+    reserve = body.balance - await wallet_balance(db, wallet.id)
+    if reserve < 0:
+        raise HTTPException(status_code=422, detail="Esse saldo é menor que o da conta: confira o valor.")
+    wallet.reserve_balance, wallet.reserve_as_of = reserve, body.as_of
+    await db.flush()
+    return await wallet_out(db, wallet)
 
 
 @router.get("/{wallet_id}/balance")

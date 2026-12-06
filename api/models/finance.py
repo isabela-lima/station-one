@@ -32,6 +32,8 @@ class Wallet(Base):
     currency: Mapped[str] = mapped_column(String(3), default="BRL")
     institution: Mapped[str | None] = mapped_column(Text)
     external_id: Mapped[str | None] = mapped_column(Text)  # conta/cartão no arquivo importado
+    reserve_balance: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # Rende Fácil, informado pelo usuário
+    reserve_as_of: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     transactions: Mapped[list["Transaction"]] = relationship("Transaction", back_populates="wallet", foreign_keys="Transaction.wallet_id")

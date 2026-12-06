@@ -222,6 +222,7 @@
 							{wallet}
 							monthSpent={summary?.by_wallet.find((w) => w.wallet_id === wallet.id)?.spent ?? 0}
 							monthName={month ? monthLabel(month) : ''}
+							onChanged={() => load()}
 						/>
 					{/each}
 				</div>

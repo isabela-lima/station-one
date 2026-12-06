@@ -40,9 +40,16 @@ class WalletOut(BaseModel):
     currency: str
     institution: str | None = None
     created_at: datetime
-    balance: Decimal = Decimal("0")  # computed field, injected by router
+    balance: Decimal = Decimal("0")  # computed field, injected by router (já inclui a reserva)
+    reserve: Decimal | None = None  # Rende Fácil hoje: informado + movimentos depois da data
+    reserve_as_of: Date | None = None  # data em que o usuário informou a reserva
     balance_as_of: Date | None = None  # data do último saldo informado pelo banco
     gaps: list[WalletGap] = []  # intervalos em que faltam lançamentos
+
+
+class ReserveSet(BaseModel):
+    balance: Decimal
+    as_of: Date
 
 
 class WalletBalance(BaseModel):

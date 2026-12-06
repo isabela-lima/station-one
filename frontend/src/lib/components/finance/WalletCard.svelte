@@ -1,13 +1,46 @@
 <script lang="ts">
 	import type { Wallet } from '$lib/models/types';
 	import { brDate } from '$lib/finance';
-	import { AlertTriangle } from 'lucide-svelte';
+	import { AlertTriangle, PiggyBank } from 'lucide-svelte';
+	import * as api from '$lib/api';
+	import { showToast } from '$lib';
 
 	let {
 		wallet,
 		monthSpent = 0,
-		monthName = ''
-	}: { wallet: Wallet; monthSpent?: number; monthName?: string } = $props();
+		monthName = '',
+		onChanged = () => {}
+	}: { wallet: Wallet; monthSpent?: number; monthName?: string; onChanged?: () => void } = $props();
+
+	let editing = $state(false);
+	let value = $state('');
+	let saving = $state(false);
+
+	function today() {
+		const d = new Date();
+		const p = (n: number) => String(n).padStart(2, '0');
+		return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+	}
+
+	function startEdit() {
+		value = String(wallet.balance).replace('.', ',');
+		editing = true;
+	}
+
+	async function saveReserve() {
+		const n = Number(value.replace(/\./g, '').replace(',', '.'));
+		if (!Number.isFinite(n) || n < 0) return showToast('Valor inválido', 'error');
+		saving = true;
+		try {
+			await api.finance.wallets.setReserve(wallet.id, { balance: n, as_of: today() });
+			editing = false;
+			onChanged();
+		} catch {
+			showToast('Saldo menor que o da conta: confira o valor', 'error');
+		} finally {
+			saving = false;
+		}
+	}
 
 	function formatCurrency(amount: number, currency: string) {
 		return new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(amount);
@@ -58,6 +91,43 @@
 			>
 				{formatCurrency(wallet.balance, wallet.currency)}
 			</div>
+		{/if}
+		{#if wallet.type === 'cash'}
+			{#if wallet.reserve != null}
+				<div class="mt-1 text-[10px] text-base-content/50">
+					conta {formatCurrency(wallet.balance - Number(wallet.reserve), wallet.currency)} + Rende Fácil
+					{formatCurrency(Number(wallet.reserve), wallet.currency)}
+				</div>
+			{/if}
+			{#if editing}
+				<form
+					class="mt-2 flex items-center gap-1"
+					onsubmit={(e) => {
+						e.preventDefault();
+						saveReserve();
+					}}
+				>
+					<input
+						class="input input-xs w-28"
+						inputmode="decimal"
+						placeholder="Saldo no app do BB"
+						bind:value
+					/>
+					<button type="submit" class="btn btn-xs btn-primary" disabled={saving}>Salvar</button>
+					<button type="button" class="btn btn-ghost btn-xs" onclick={() => (editing = false)}
+						>×</button
+					>
+				</form>
+			{:else if wallet.institution?.toLowerCase().includes('brasil')}
+				<button
+					type="button"
+					class="mt-1 inline-flex items-center gap-1 text-[10px] text-base-content/50 hover:text-base-content"
+					onclick={startEdit}
+				>
+					<PiggyBank size={11} />
+					{wallet.reserve != null ? 'Corrigir saldo' : 'Informar saldo do app'}
+				</button>
+			{/if}
 		{/if}
 		{#if wallet.balance_as_of}
 			<div class="mt-1 text-[10px] text-base-content/40">

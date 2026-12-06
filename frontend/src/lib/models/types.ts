@@ -106,6 +106,9 @@ export interface Wallet {
 	institution?: string | null;
 	currency: string;
 	balance: number;
+	/** Rende Fácil (reserva que cobre a conta), já somado em `balance` */
+	reserve?: number | null;
+	reserve_as_of?: string | null;
 	/** data do último saldo informado pelo banco (extrato importado) */
 	balance_as_of?: string | null;
 	/** intervalos em que faltam lançamentos entre dois saldos do banco */
