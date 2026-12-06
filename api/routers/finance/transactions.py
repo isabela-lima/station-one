@@ -36,7 +36,7 @@ async def list_transactions(
 
 @router.post("", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)
 async def create_transaction(user_id: CurrentUser, db: DB, body: TransactionCreate):
-    data = body.model_dump()
+    data = body.model_dump(exclude_none=True)  # kind vazio: o modelo decide pelo sinal
     if not data.get("date"):
         data["date"] = date.today()
     txn = Transaction(user_id=UUID(user_id), **data)
@@ -85,11 +85,11 @@ async def get_overview(user_id: CurrentUser, db: DB):
     expense_result = await db.execute(
         select(func.coalesce(func.sum(Transaction.amount), 0)).where(
             Transaction.user_id == uid,
-            Transaction.amount < 0,
+            Transaction.kind == "expense",
             Transaction.date >= thirty_days_ago,
         )
     )
-    recent_expense = abs(expense_result.scalar() or Decimal("0"))
+    recent_expense = max(-(expense_result.scalar() or Decimal("0")), Decimal("0"))
     avg_daily = recent_expense / 30 if recent_expense else Decimal("50")
 
     # Autonomy: days of runway based on liquid wallet

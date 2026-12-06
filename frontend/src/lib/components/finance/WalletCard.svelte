@@ -19,7 +19,9 @@
 			? 'var(--color-success)'
 			: wallet.type === 'vr'
 				? 'var(--color-warning)'
-				: 'var(--color-info)'};"
+				: wallet.type === 'card'
+					? 'var(--color-error)'
+					: 'var(--color-info)'};"
 	></div>
 
 	<div class="relative z-10 flex items-start justify-between">
@@ -29,7 +31,9 @@
 				<h3 class="text-xs font-semibold tracking-wider text-base-content/70 uppercase">
 					{wallet.name}
 				</h3>
-				<p class="text-[10px] tracking-widest text-base-content/40 uppercase">{wallet.type}</p>
+				<p class="text-[10px] tracking-widest text-base-content/40 uppercase">
+					{wallet.institution ?? wallet.type}
+				</p>
 			</div>
 		</div>
 	</div>

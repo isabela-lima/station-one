@@ -104,7 +104,9 @@ async def _collect(db: DB, uid: UUID, tz: Optional[ZoneInfo], start: date, end: 
     # Dinheiro (amount < 0 = gasto)
     rows = await db.execute(
         select(Transaction.date, Transaction.amount, Transaction.category).where(
-            Transaction.user_id == uid, Transaction.date.between(start, end)
+            Transaction.user_id == uid,
+            Transaction.date.between(start, end),
+            Transaction.kind.in_(("expense", "income")),  # transferências e aplicações não são gasto nem renda
         )
     )
     for d, amount, category in rows.all():

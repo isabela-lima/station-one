@@ -11,6 +11,9 @@ import type {
 	Debt,
 	DebtProjection,
 	FinanceOverview,
+	ImportPreview,
+	ImportResult,
+	ImportRow,
 	Goal,
 	Habit,
 	HealthLog,
@@ -18,6 +21,7 @@ import type {
 	PersonalROI,
 	SimulatorResponse,
 	Transaction,
+	TransactionKind,
 	Wallet,
 	WalletSuggestion,
 	WishlistItem
@@ -48,7 +52,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 	const res = await fetch(`/api${path}`, {
 		...options,
 		headers: {
-			'Content-Type': 'application/json',
+			// Upload (FormData): o navegador define o Content-Type com o boundary
+			...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
 			// A API usa isso para saber qual é o "hoje" do usuário (hábitos, log diário)
 			'X-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone,
 			...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -139,6 +144,37 @@ export const wishlist = {
 // ─── Finance ──────────────────────────────────────────────
 
 export const finance = {
+	imports: {
+		preview: (file: File) => {
+			const form = new FormData();
+			form.append('file', file);
+			return request<ImportPreview>('/finance/import/preview', { method: 'POST', body: form });
+		},
+		commit: (body: {
+			wallet_id?: string;
+			new_wallet?: Pick<
+				ImportPreview['wallet'],
+				'name' | 'type' | 'emoji' | 'institution' | 'external_id'
+			>;
+			rows: Pick<
+				ImportRow,
+				| 'key'
+				| 'date'
+				| 'description'
+				| 'amount'
+				| 'kind'
+				| 'category'
+				| 'installment_num'
+				| 'installment_total'
+			>[];
+			opening_balance?: number;
+			opening_date?: string;
+		}) =>
+			request<ImportResult>('/finance/import/commit', {
+				method: 'POST',
+				body: JSON.stringify(body)
+			})
+	},
 	overview: () => request<FinanceOverview>('/finance/overview'),
 
 	wallets: {
@@ -155,7 +191,9 @@ export const finance = {
 			const q = new URLSearchParams(params as Record<string, string>);
 			return request<Transaction[]>(`/finance/transactions?${q}`);
 		},
-		create: (body: Omit<Transaction, 'id' | 'user_id' | 'created_at'>) =>
+		create: (
+			body: Omit<Transaction, 'id' | 'user_id' | 'created_at' | 'kind'> & { kind?: TransactionKind }
+		) =>
 			request<Transaction>('/finance/transactions', { method: 'POST', body: JSON.stringify(body) })
 	},
 

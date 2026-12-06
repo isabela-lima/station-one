@@ -1,6 +1,16 @@
 <script lang="ts">
 	import type { Transaction } from '$lib/models/types';
-	import { ArrowUpRight, ArrowDownRight, RefreshCcw } from 'lucide-svelte';
+	import { ArrowUpRight, ArrowDownRight, ArrowLeftRight, RefreshCcw } from 'lucide-svelte';
+	import { KIND_LABELS } from '$lib/finance';
+
+	const neutral = (kind: string) =>
+		kind === 'transfer' || kind === 'investment' || kind === 'adjustment';
+	const tone = (tx: Transaction) =>
+		neutral(tx.kind)
+			? 'var(--color-base-content)'
+			: tx.amount < 0
+				? 'var(--color-error)'
+				: 'var(--color-success)';
 
 	let { transactions }: { transactions: Transaction[] } = $props();
 
@@ -23,13 +33,11 @@
 			<div class="flex items-center gap-3">
 				<div
 					class="flex h-8 w-8 items-center justify-center rounded-full"
-					style="background: {tx.amount < 0
-						? 'color-mix(in oklab, var(--color-error) 10%, transparent)'
-						: 'color-mix(in oklab, var(--color-success) 10%, transparent)'}; color: {tx.amount < 0
-						? 'var(--color-error)'
-						: 'var(--color-success)'}"
+					style="background: color-mix(in oklab, {tone(tx)} 10%, transparent); color: {tone(tx)}"
 				>
-					{#if tx.amount < 0}
+					{#if neutral(tx.kind)}
+						<ArrowLeftRight size={14} />
+					{:else if tx.amount < 0}
 						<ArrowDownRight size={14} />
 					{:else}
 						<ArrowUpRight size={14} />
@@ -40,7 +48,7 @@
 					<div
 						class="mt-1 flex items-center gap-1 text-[10px] tracking-wider text-base-content/40 uppercase"
 					>
-						{tx.category}
+						{neutral(tx.kind) ? KIND_LABELS[tx.kind] : tx.category}
 						{#if tx.is_recurring}
 							<RefreshCcw size={8} class="inline opacity-50" />
 						{/if}
@@ -48,10 +56,7 @@
 				</div>
 			</div>
 			<div class="text-right">
-				<div
-					class="text-sm font-semibold"
-					style="color: {tx.amount < 0 ? 'var(--color-error)' : 'var(--color-success)'}"
-				>
+				<div class="text-sm font-semibold" style="color: {tone(tx)}">
 					{formatCurrency(tx.amount, tx.currency)}
 				</div>
 				<div class="text-[10px] text-base-content/40">{formatDate(tx.date)}</div>
