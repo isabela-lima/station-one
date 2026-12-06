@@ -117,6 +117,8 @@ export interface Wallet {
 		change_pct?: number | null;
 	}[];
 	value_history?: number[];
+	monthly_goal?: number | null;
+	saved_this_month?: number | null;
 	invested?: number | null;
 	reserve?: number | null;
 	reserve_as_of?: string | null;
@@ -367,4 +369,16 @@ export interface MonthSummary {
 	by_wallet: { wallet_id: string | null; spent: number; income: number }[];
 	/** meses que têm lançamentos, do mais recente ao mais antigo */
 	months: string[];
+}
+
+export interface Insight {
+	id: string;
+	tone: 'good' | 'info' | 'warn';
+	title: string;
+	detail?: string | null;
+}
+
+export interface Insights {
+	month: string;
+	items: Insight[];
 }

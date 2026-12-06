@@ -44,6 +44,24 @@
 		}
 	}
 
+	let editingGoal = $state(false);
+	let goal = $state('');
+
+	async function saveGoal() {
+		const n = Number(goal.replace(/\./g, '').replace(',', '.'));
+		if (!Number.isFinite(n) || n < 0) return showToast('Valor inválido', 'error');
+		saving = true;
+		try {
+			await api.finance.wallets.setGoal(wallet.id, n === 0 ? null : n);
+			editingGoal = false;
+			onChanged();
+		} catch {
+			showToast('Não consegui salvar', 'error');
+		} finally {
+			saving = false;
+		}
+	}
+
 	let coin = $state('BTC');
 	let qty = $state('');
 	let byBrl = $state(false); // digitar em R$ em vez de quantidade de moedas
@@ -183,6 +201,59 @@
 		{/if}
 		{#if wallet.type === 'invest' && !isCrypto}
 			{@render valueEditor('Atualizar valor', 'Valor hoje')}
+			{#if wallet.monthly_goal != null}
+				{@const saved = Math.max(Number(wallet.saved_this_month ?? 0), 0)}
+				{@const pct = Math.min((saved / Number(wallet.monthly_goal)) * 100, 100)}
+				<div class="mt-2 text-[10px] text-base-content/50">
+					Meta do mês: {formatCurrency(Number(wallet.monthly_goal), wallet.currency)}
+					{#if wallet.saved_this_month != null}
+						· guardado {formatCurrency(Number(wallet.saved_this_month), wallet.currency)}
+					{:else}
+						· atualize o valor no início do mês para acompanhar
+					{/if}
+				</div>
+				<div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-base-300">
+					<div class="h-full rounded-full bg-success" style="width: {pct}%"></div>
+				</div>
+			{/if}
+			{#if editingGoal}
+				<form
+					class="mt-2 flex items-center gap-1"
+					onsubmit={(e) => {
+						e.preventDefault();
+						saveGoal();
+					}}
+				>
+					<input
+						class="input input-xs w-28"
+						inputmode="decimal"
+						placeholder="Meta por mês (R$)"
+						bind:value={goal}
+						disabled={saving}
+					/>
+					<button type="submit" class="btn btn-xs btn-primary" disabled={saving}>
+						{#if saving}<span class="loading loading-xs loading-spinner"></span>{/if}
+						{saving ? 'Salvando…' : 'Salvar'}
+					</button>
+					<button
+						type="button"
+						class="btn btn-ghost btn-xs"
+						disabled={saving}
+						onclick={() => (editingGoal = false)}>×</button
+					>
+				</form>
+			{:else}
+				<button
+					type="button"
+					class="mt-1 block text-[10px] text-base-content/50 hover:text-base-content"
+					onclick={() => {
+						goal = wallet.monthly_goal != null ? String(wallet.monthly_goal).replace('.', ',') : '';
+						editingGoal = true;
+					}}
+				>
+					{wallet.monthly_goal != null ? 'Mudar meta mensal' : 'Definir meta mensal'}
+				</button>
+			{/if}
 		{:else if wallet.type === 'invest'}
 			{#each wallet.holdings ?? [] as h (h.symbol)}
 				<button

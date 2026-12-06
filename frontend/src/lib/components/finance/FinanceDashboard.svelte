@@ -5,6 +5,7 @@
 		Wallet as WalletIcon,
 		ShieldAlert,
 		Activity,
+		Lightbulb,
 		Upload,
 		ChevronLeft,
 		ChevronRight
@@ -15,6 +16,7 @@
 		ExpenseCategory,
 		FinanceOverview,
 		ImportResult,
+		Insights,
 		MonthSummary,
 		Transaction
 	} from '$lib/models/types';
@@ -24,6 +26,7 @@
 
 	let overview = $state<FinanceOverview | null>(null);
 	let summary = $state<MonthSummary | null>(null);
+	let insights = $state<Insights | null>(null);
 	let transactions = $state<Transaction[]>([]);
 	let month = $state<string | null>(null);
 	let walletFilter = $state<string | null>(null);
@@ -47,6 +50,7 @@
 			summary = sum;
 			month = target;
 			await loadTransactions();
+			loadInsights();
 		} catch (e) {
 			console.error('Erro ao carregar dados financeiros:', e);
 		} finally {
@@ -63,10 +67,23 @@
 		});
 	}
 
+	// Não bloqueia a tela: se falhar, só some o painel.
+	async function loadInsights() {
+		if (!month) return;
+		const m = month;
+		try {
+			const r = await api.finance.insights(m);
+			if (m === month) insights = r;
+		} catch {
+			insights = null;
+		}
+	}
+
 	async function selectMonth(m: string) {
 		month = m;
 		summary = await api.finance.summary(m);
 		await loadTransactions();
+		loadInsights();
 	}
 
 	async function selectWallet(id: string | null) {
@@ -227,6 +244,36 @@
 					{/each}
 				</div>
 			</div>
+
+			<!-- Leituras do mês -->
+			{#if insights && insights.items.length}
+				<div>
+					<div class="mb-3 flex items-center gap-2">
+						<Lightbulb size={14} class="text-base-content/40" />
+						<h3 class="text-xs font-semibold tracking-widest text-base-content/50 uppercase">
+							Leituras do mês
+						</h3>
+					</div>
+					<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+						{#each insights.items as it (it.id)}
+							<div
+								class="rounded-xl p-3"
+								style="background: color-mix(in oklab, var(--color-base-200) 60%, transparent); border-left: 3px solid {it.tone ===
+								'warn'
+									? 'var(--color-warning)'
+									: it.tone === 'good'
+										? 'var(--color-success)'
+										: 'var(--color-info)'}"
+							>
+								<div class="text-sm font-semibold">{it.title}</div>
+								{#if it.detail}
+									<div class="mt-1 text-xs text-base-content/60">{it.detail}</div>
+								{/if}
+							</div>
+						{/each}
+					</div>
+				</div>
+			{/if}
 
 			<!-- Mês -->
 			<div>

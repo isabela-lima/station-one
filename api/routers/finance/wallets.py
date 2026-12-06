@@ -16,6 +16,7 @@ from schemas.finance import (
     WalletGap,
     ReserveSet,
     HoldingOut,
+    GoalSet,
     HoldingSet,
     ValueSet,
     WalletOut,
@@ -81,6 +82,19 @@ async def _invest_out(db: DB, w: Wallet, out: WalletOut) -> WalletOut:
         )
     manual, as_of, _ = await wallet_state(db, w.id)  # valor informado à mão (cofre, renda fixa...)
     out.balance, out.balance_as_of = total + manual, as_of
+    out.monthly_goal = w.monthly_goal
+    if w.monthly_goal is not None:
+        first = today_br().replace(day=1)
+        base = (
+            await db.execute(
+                select(BalanceCheckpoint.balance)
+                .where(BalanceCheckpoint.wallet_id == w.id, BalanceCheckpoint.as_of < first)
+                .order_by(BalanceCheckpoint.as_of.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if base is not None:
+            out.saved_this_month = total + manual - base
     if not rows:
         return out
     days = sorted({d for h in rows for d in hist.get(h.symbol, {})})
@@ -166,6 +180,20 @@ async def set_value(user_id: CurrentUser, db: DB, wallet_id: UUID, body: ValueSe
         db.add(
             BalanceCheckpoint(user_id=UUID(user_id), wallet_id=wallet_id, as_of=body.as_of, balance=body.value, source="manual")
         )
+    await db.flush()
+    return await wallet_out(db, wallet)
+
+
+@router.put("/{wallet_id}/goal", response_model=WalletOut)
+async def set_goal(user_id: CurrentUser, db: DB, wallet_id: UUID, body: GoalSet):
+    wallet = (
+        await db.execute(select(Wallet).where(Wallet.id == wallet_id, Wallet.user_id == UUID(user_id)))
+    ).scalar_one_or_none()
+    if not wallet or wallet.type != "invest":
+        raise HTTPException(status_code=404, detail="Wallet not found")
+    if body.monthly is not None and body.monthly <= 0:
+        raise HTTPException(status_code=422, detail="A meta precisa ser maior que zero.")
+    wallet.monthly_goal = body.monthly
     await db.flush()
     return await wallet_out(db, wallet)
 

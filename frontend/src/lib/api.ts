@@ -15,6 +15,7 @@ import type {
 	ImportResult,
 	ImportRow,
 	MonthSummary,
+	Insights,
 	Goal,
 	Habit,
 	HealthLog,
@@ -146,6 +147,7 @@ export const wishlist = {
 
 export const finance = {
 	summary: (month: string) => request<MonthSummary>(`/finance/summary?month=${month}`),
+	insights: (month: string) => request<Insights>(`/finance/insights?month=${month}`),
 	imports: {
 		preview: (file: File) => {
 			const form = new FormData();
@@ -183,6 +185,11 @@ export const finance = {
 		list: () => request<Wallet[]>('/finance/wallets'),
 		create: (body: { name: string; type: string; emoji?: string; currency?: string }) =>
 			request<Wallet>('/finance/wallets', { method: 'POST', body: JSON.stringify(body) }),
+		setGoal: (id: string, monthly: number | null) =>
+			request<Wallet>(`/finance/wallets/${id}/goal`, {
+				method: 'PUT',
+				body: JSON.stringify({ monthly })
+			}),
 		setValue: (id: string, body: { value: number; as_of: string }) =>
 			request<Wallet>(`/finance/wallets/${id}/value`, {
 				method: 'PUT',

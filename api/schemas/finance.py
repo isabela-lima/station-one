@@ -52,6 +52,8 @@ class WalletOut(BaseModel):
     balance: Decimal = Decimal("0")  # computed field, injected by router (já inclui a reserva)
     holdings: list[HoldingOut] = []  # carteira de investimento: moedas e valor pela cotação
     value_history: list[Decimal] = []  # valor da carteira por dia (últimos 30) com as quantidades de hoje
+    monthly_goal: Decimal | None = None
+    saved_this_month: Decimal | None = None  # variação do valor desde o último registro de meses anteriores
     invested: Decimal | None = None  # compras − vendas de cripto nos extratos da mesma instituição
     reserve: Decimal | None = None  # Rende Fácil hoje: informado + movimentos depois da data
     reserve_as_of: Date | None = None  # data em que o usuário informou a reserva
@@ -67,6 +69,10 @@ class ReserveSet(BaseModel):
 class ValueSet(BaseModel):
     value: Decimal
     as_of: Date
+
+
+class GoalSet(BaseModel):
+    monthly: Decimal | None = None  # None remove a meta
 
 
 class HoldingSet(BaseModel):

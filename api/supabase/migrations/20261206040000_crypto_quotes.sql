@@ -13,3 +13,6 @@ do $$ begin
     create policy "read_crypto_quotes" on crypto_quotes for select to authenticated using (true);
   end if;
 end $$;
+
+-- Meta mensal de uma carteira de investimento (ex.: quanto guardar por mês no cofre).
+alter table wallets add column if not exists monthly_goal numeric(12, 2);
