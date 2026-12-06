@@ -157,7 +157,11 @@
 				<div class="text-2xl font-bold tracking-tight">
 					{formatCurrency(-wallet.balance, wallet.currency)}
 				</div>
-				<div class="mt-1 text-[10px] text-base-content/40">fatura em aberto</div>
+				<div class="mt-1 text-[10px] text-base-content/40">
+					{wallet.balance_as_of >= today()
+						? `fatura em aberto · vence ${brDate(wallet.balance_as_of)}`
+						: `última fatura · venceu em ${brDate(wallet.balance_as_of)}`}
+				</div>
 				<div class="mt-1 text-[10px] text-base-content/40">
 					{formatCurrency(monthSpent, wallet.currency)} gasto em {monthName}
 				</div>

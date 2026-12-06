@@ -57,8 +57,8 @@ def _ofx_preview(s: OFXStatement) -> ImportPreview:
 
     return ImportPreview(
         source=source, title=title, period_start=s.start, period_end=s.end, wallet=wallet,
-        ledger_balance=None if is_card else s.ledger_balance,
-        ledger_date=None if is_card else s.ledger_date,
+        ledger_balance=s.ledger_balance,  # no cartão: negativo = fatura a pagar
+        ledger_date=s.ledger_date,
         rows=rows,
     )
 
@@ -105,6 +105,7 @@ def _fatura_preview(f: Fatura) -> ImportPreview:
             institution=institution, external_id=f"{ext}:{last4}",
         ),
         notes=notes, warnings=warnings, rows=rows,
+        ledger_balance=-f.total, ledger_date=f.due,  # fatura a pagar até o vencimento
     )
 
 

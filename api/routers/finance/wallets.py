@@ -57,7 +57,7 @@ async def wallet_out(db: DB, w: Wallet) -> WalletOut:
     reserve = await reserve_now(db, w)
     out.reserve = reserve
     out.balance, out.balance_as_of = balance + (reserve or Decimal("0")), as_of
-    out.gaps = [WalletGap(start=g.start, end=g.end, missing=g.missing) for g in gaps]
+    out.gaps = [] if w.type == "card" else [WalletGap(start=g.start, end=g.end, missing=g.missing) for g in gaps]
     return out
 
 

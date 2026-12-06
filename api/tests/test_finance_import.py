@@ -69,7 +69,8 @@ def test_nubank_account_ledger_balance_and_name():
 
 def test_nubank_card_preview():
     p = _ofx_preview(parse_ofx(NUBANK_CARD))
-    assert (p.source, p.wallet.type, p.ledger_balance) == ("ofx-card", "card", None)  # cartão não tem saldo de conta
+    assert (p.source, p.wallet.type) == ("ofx-card", "card")
+    assert p.ledger_balance == Decimal("-457.49")  # no cartão, negativo = fatura a pagar
     refund, parcela, _ = p.rows
     assert refund.kind == "expense" and refund.amount > 0  # estorno abate o gasto
     assert parcela.installment_num == 9
@@ -80,6 +81,7 @@ def test_bb_fatura_preview_reconciles_and_maps_sections():
     p = _fatura_preview(parse_fatura_text(FATURA))
     assert p.wallet.external_id == "bb-card:1234" and p.wallet.type == "card"
     assert p.warnings == []
+    assert p.ledger_balance == -parse_fatura_text(FATURA).total  # fatura a pagar até o vencimento
     by_desc = {r.description: r for r in p.rows}
     assert by_desc["PGTO. CASH AG. 0000 000000000 000"].kind == "transfer"
     assert by_desc["OPENROUTER, INC OPENROUTER.AI"].category == "subscriptions"
