@@ -94,7 +94,7 @@ export const items = {
 	delete: (id: string) => request<void>(`/items/${id}`, { method: 'DELETE' })
 };
 
-// ─── Diário de bordo ────────────────────────────────────
+// ─── Diário ────────────────────────────────────
 
 export const journal = {
 	today: () => request<JournalDay>('/journal/today'),

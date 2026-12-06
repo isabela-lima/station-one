@@ -105,6 +105,19 @@
 		};
 	});
 
+	let creatingVr = $state(false);
+	async function addVr() {
+		creatingVr = true;
+		try {
+			await api.finance.wallets.create({ name: 'VR', type: 'vr', emoji: '🍽️', currency: 'BRL' });
+			await load(month);
+		} catch (e) {
+			console.error(e);
+		} finally {
+			creatingVr = false;
+		}
+	}
+
 	async function selectMonth(m: string) {
 		month = m;
 		summary = await api.finance.summary(m);
@@ -293,6 +306,17 @@
 							onChanged={() => load()}
 						/>
 					{/each}
+					{#if !overview.wallets.some((w) => w.type === 'vr')}
+						<button
+							type="button"
+							class="flex min-h-24 items-center justify-center gap-2 rounded-xl border border-dashed border-base-300 text-xs text-base-content/50 hover:text-base-content"
+							disabled={creatingVr}
+							onclick={addVr}
+						>
+							{#if creatingVr}<span class="loading loading-xs loading-spinner"></span>{/if}
+							+ Adicionar VR
+						</button>
+					{/if}
 				</div>
 			</div>
 

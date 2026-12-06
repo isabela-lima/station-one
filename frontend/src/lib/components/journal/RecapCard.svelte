@@ -20,8 +20,7 @@
 	<h3 class="font-display text-base">{title}</h3>
 	{#if empty}
 		<p class="muted">
-			Nada registrado ainda. Conclua tarefas, marque protocolos ou lance gastos e eles aparecem
-			aqui.
+			Nada registrado ainda. Conclua tarefas, marque hábitos ou lance gastos e eles aparecem aqui.
 		</p>
 	{:else}
 		<ul class="lines">
@@ -47,7 +46,7 @@
 					<div class="min-w-0">
 						<strong
 							>{recap.habits_done.length}
-							{recap.habits_done.length === 1 ? 'protocolo' : 'protocolos'}</strong
+							{recap.habits_done.length === 1 ? 'hábito' : 'hábitos'}</strong
 						>
 						<span class="detail"
 							>{recap.habits_done.map((h) => `${h.emoji} ${h.name}`).join(' · ')}</span

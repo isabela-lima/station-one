@@ -163,11 +163,11 @@ async def set_reserve(user_id: CurrentUser, db: DB, wallet_id: UUID, body: Reser
 
 @router.put("/{wallet_id}/value", response_model=WalletOut)
 async def set_value(user_id: CurrentUser, db: DB, wallet_id: UUID, body: ValueSet):
-    """Investimento sem cotação (ex.: cofre de emergência): o usuário informa quanto vale hoje."""
+    """Carteira sem extrato (cofre, VR): o usuário informa o saldo de hoje; gastos depois dele abatem."""
     wallet = (
         await db.execute(select(Wallet).where(Wallet.id == wallet_id, Wallet.user_id == UUID(user_id)))
     ).scalar_one_or_none()
-    if not wallet or wallet.type != "invest":
+    if not wallet or wallet.type not in ("invest", "vr"):
         raise HTTPException(status_code=404, detail="Wallet not found")
     cp = (
         await db.execute(

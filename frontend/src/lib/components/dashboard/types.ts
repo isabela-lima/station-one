@@ -28,9 +28,9 @@ export type CreatableSection = Exclude<Section, 'today' | 'journal' | 'settings'
 export const SECTIONS = [
 	{ id: 'today', label: 'Hoje', color: 'today', Icon: Sun },
 	{ id: 'finance', label: 'Finanças', color: 'finance', Icon: LineChart },
-	{ id: 'operations', label: 'Operações', color: 'ops', Icon: Zap },
-	{ id: 'missions', label: 'Missões', color: 'missions', Icon: Target },
-	{ id: 'protocols', label: 'Protocolos', color: 'protocols', Icon: FlameKindling },
+	{ id: 'operations', label: 'Tarefas', color: 'ops', Icon: Zap },
+	{ id: 'missions', label: 'Projetos', color: 'missions', Icon: Target },
+	{ id: 'protocols', label: 'Hábitos', color: 'protocols', Icon: FlameKindling },
 	{ id: 'journal', label: 'Diário', color: 'journal', Icon: BookOpen },
 	{ id: 'wishlist', label: 'Wishlist', color: 'wishlist', Icon: ShoppingBag }
 ] as const satisfies readonly { id: Section; label: string; color: string; Icon: unknown }[];

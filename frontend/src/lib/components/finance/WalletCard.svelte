@@ -32,7 +32,7 @@
 		if (!Number.isFinite(n) || n < 0) return showToast('Valor inválido', 'error');
 		saving = true;
 		try {
-			if (wallet.type === 'invest')
+			if (wallet.type === 'invest' || wallet.type === 'vr')
 				await api.finance.wallets.setValue(wallet.id, { value: n, as_of: today() });
 			else await api.finance.wallets.setReserve(wallet.id, { balance: n, as_of: today() });
 			editing = false;
@@ -373,6 +373,9 @@
 				</button>
 			{/if}
 		{/if}
+		{#if wallet.type === 'vr'}
+			{@render valueEditor('Informar saldo do VR', 'Saldo do VR')}
+		{/if}
 		{#if wallet.type === 'cash'}
 			{#if wallet.reserve != null}
 				<div class="mt-1 text-[10px] text-base-content/50">
@@ -389,9 +392,9 @@
 		{/if}
 		{#if wallet.balance_as_of && wallet.type !== 'card'}
 			<div class="mt-1 text-[10px] text-base-content/40">
-				{wallet.type === 'invest' ? 'valor informado' : 'saldo informado pelo banco'} em {brDate(
-					wallet.balance_as_of
-				)}
+				{wallet.type === 'invest' || wallet.type === 'vr'
+					? 'valor informado'
+					: 'saldo informado pelo banco'} em {brDate(wallet.balance_as_of)}
 			</div>
 		{/if}
 		{#each wallet.gaps ?? [] as gap}

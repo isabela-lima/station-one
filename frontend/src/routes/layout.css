@@ -13,36 +13,36 @@
  * Componentes usam esses tokens — nunca cor fixa.
  */
 
-/* ── A · Órbita — espacial, modernizado ─────────────────── */
+/* ── A · Herta — estação espacial: violeta profundo, cristal e linhas finas ── */
 @plugin 'daisyui/theme' {
-	name: 'orbita';
+	name: 'herta';
 	default: true;
 	prefersdark: true;
 	color-scheme: 'dark';
 
-	--color-base-100: #0b0d14;
-	--color-base-200: #12151f;
-	--color-base-300: #1f2433;
-	--color-base-content: #e6e8ef;
-	--color-primary: #22d3ee;
-	--color-primary-content: #062430;
-	--color-secondary: #8b5cf6;
-	--color-secondary-content: #ffffff;
-	--color-accent: #22d3ee;
-	--color-accent-content: #062430;
-	--color-neutral: #1a1e2b;
-	--color-neutral-content: #a3a9ba;
-	--color-info: #38bdf8;
-	--color-info-content: #0b0d14;
-	--color-success: #34d399;
-	--color-success-content: #0b0d14;
-	--color-warning: #fbbf24;
-	--color-warning-content: #0b0d14;
-	--color-error: #f87171;
-	--color-error-content: #0b0d14;
-	--radius-box: 0.875rem;
-	--radius-field: 0.625rem;
-	--radius-selector: 0.5rem;
+	--color-base-100: #0c0a1c;
+	--color-base-200: #151230;
+	--color-base-300: #2b2556;
+	--color-base-content: #ece9ff;
+	--color-primary: #b79bff;
+	--color-primary-content: #140c2e;
+	--color-secondary: #f4a9ff;
+	--color-secondary-content: #2a0f33;
+	--color-accent: #8fd3ff;
+	--color-accent-content: #08202e;
+	--color-neutral: #1d1840;
+	--color-neutral-content: #a9a3d6;
+	--color-info: #9fb4ff;
+	--color-info-content: #0c0a1c;
+	--color-success: #7ee0c3;
+	--color-success-content: #0c0a1c;
+	--color-warning: #ffd98a;
+	--color-warning-content: #0c0a1c;
+	--color-error: #ff8aa8;
+	--color-error-content: #0c0a1c;
+	--radius-box: 0.5rem;
+	--radius-field: 0.375rem;
+	--radius-selector: 0.25rem;
 }
 
 /* ── B · Diário — minimalista, denso ────────────────────── */
@@ -107,40 +107,40 @@
 }
 
 /* ── Tokens além do DaisyUI ─────────────────────────────── */
-[data-theme='orbita'] {
-	--font-display: 'Space Grotesk', system-ui, sans-serif;
+[data-theme='herta'] {
+	--font-display: 'Sora', system-ui, sans-serif;
 	--font-body: 'IBM Plex Sans', system-ui, sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 	--display-weight: 600;
-	--display-tracking: -0.02em;
+	--display-tracking: -0.01em;
 
-	--c-ops: #22d3ee;
-	--c-ops-soft: #0f2129;
-	--c-ops-ink: #67e8f9;
-	--c-missions: #8b5cf6;
-	--c-missions-soft: #1b1630;
-	--c-missions-ink: #c4b5fd;
-	--c-protocols: #fb923c;
-	--c-protocols-soft: #2a1a10;
-	--c-protocols-ink: #fdba74;
-	--c-finance: #34d399;
-	--c-finance-soft: #0f2620;
-	--c-finance-ink: #6ee7b7;
-	--c-wishlist: #f472b6;
-	--c-wishlist-soft: #2a1322;
-	--c-wishlist-ink: #f9a8d4;
-	--c-journal: #fbbf24;
-	--c-journal-soft: #29220f;
-	--c-journal-ink: #fcd34d;
-	--c-today: #e6e8ef;
-	--c-today-soft: #1a1e2b;
-	--c-today-ink: #e6e8ef;
+	--c-ops: #8fd3ff;
+	--c-ops-soft: #11203a;
+	--c-ops-ink: #b9e4ff;
+	--c-missions: #b79bff;
+	--c-missions-soft: #1f1744;
+	--c-missions-ink: #d6c7ff;
+	--c-protocols: #f4a9ff;
+	--c-protocols-soft: #2b1640;
+	--c-protocols-ink: #f9ceff;
+	--c-finance: #7ee0c3;
+	--c-finance-soft: #10283a;
+	--c-finance-ink: #aef0dc;
+	--c-wishlist: #ff9ec7;
+	--c-wishlist-soft: #2d1538;
+	--c-wishlist-ink: #ffc6de;
+	--c-journal: #ffd98a;
+	--c-journal-soft: #2a2140;
+	--c-journal-ink: #ffe8b5;
+	--c-today: #ece9ff;
+	--c-today-soft: #1d1840;
+	--c-today-ink: #ece9ff;
 
-	--tile-radius: 14px;
+	--tile-radius: 8px;
 	--tile-pad: 20px;
-	--tile-border: 1px solid #1f2433;
-	--tile-shadow: none;
-	--tile-accent-w: 0px;
+	--tile-border: 1px solid #2f2860;
+	--tile-shadow: 0 10px 36px -16px rgba(122, 82, 255, 0.45);
+	--tile-accent-w: 2px;
 	--hero-size: 2.25rem;
 }
 
@@ -254,6 +254,21 @@
 	--sec: var(--c-journal);
 	--sec-soft: var(--c-journal-soft);
 	--sec-ink: var(--c-journal-ink);
+}
+
+[data-theme='herta'] body {
+	/* Estação: brilho violeta nos cantos + grade fina de laboratório */
+	background-image:
+		radial-gradient(900px 500px at 85% -10%, rgba(183, 155, 255, 0.16), transparent 60%),
+		radial-gradient(700px 420px at -5% 110%, rgba(244, 169, 255, 0.1), transparent 60%),
+		linear-gradient(rgba(183, 155, 255, 0.045) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(183, 155, 255, 0.045) 1px, transparent 1px);
+	background-size:
+		auto,
+		auto,
+		44px 44px,
+		44px 44px;
+	background-attachment: fixed;
 }
 
 body {

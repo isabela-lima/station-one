@@ -6,7 +6,7 @@ export interface Toast {
 	type: 'success' | 'error' | 'info';
 }
 
-// ─── Tarefas / Missões ───────────────────────────────────────────────
+// ─── Tarefas / Projetos ───────────────────────────────────────────────
 
 export interface Item {
 	id: string;
@@ -18,13 +18,13 @@ export interface Item {
 	priority: boolean;
 	/** Dia do prazo, "YYYY-MM-DD" (sem hora) — use os helpers de $lib/dates */
 	due_date?: string | null;
-	/** Missão à qual a tarefa pertence (antes: "marco") */
+	/** Projeto à qual a tarefa pertence (antes: "marco") */
 	goal_id: string | null;
 	completed_at: string | null;
 	created_at: string;
 }
 
-// ─── Diário de bordo ──────────────────────────────────────────────────────────
+// ─── Diário ──────────────────────────────────────────────────────────
 
 export interface LogEntry {
 	id: string;

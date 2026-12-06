@@ -1,4 +1,4 @@
-// ─── Diário de bordo: estado compartilhado ───────────────
+// ─── Diário: estado compartilhado ───────────────
 // O tile de "Hoje" e a página do Diário leem e escrevem o mesmo estado,
 // então uma entrada criada num aparece no outro sem recarregar.
 

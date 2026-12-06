@@ -28,7 +28,7 @@
 		financeVersion?: number;
 	} = $props();
 
-	// ─── Operações ────────────────────────────────────
+	// ─── Tarefas ────────────────────────────────────
 	const tasks = $derived(items.filter((i) => i.type === 'task'));
 	const goalTitle = $derived(new Map(goals.map((g) => [g.id, g.title])));
 	// Tarefas concluídas aqui continuam visíveis (riscadas) até sair da tela,
@@ -49,10 +49,10 @@
 	);
 	const doneCount = $derived(tasks.filter((t) => t.completed).length);
 
-	// ─── Protocolos ───────────────────────────────────
+	// ─── Hábitos ───────────────────────────────────
 	const habitsDone = $derived(habits.filter((h) => h.completed_today).length);
 
-	// ─── Missões ──────────────────────────────────────
+	// ─── Projetos ──────────────────────────────────────
 	const missionProgress = $derived(
 		goals.slice(0, 4).map((g) => {
 			const own = tasks.filter((t) => t.goal_id === g.id);
@@ -86,10 +86,10 @@
 
 <div class="today-grid">
 	<div class="today-col">
-		<!-- ── Operações ──────────────────────────────────── -->
+		<!-- ── Tarefas ──────────────────────────────────── -->
 		<section class="tile sec-ops ops-tile flex flex-col gap-4" aria-labelledby="t-ops">
 			<div class="tile-head">
-				<h2 id="t-ops" class="font-display text-xl">Operações</h2>
+				<h2 id="t-ops" class="font-display text-xl">Tarefas</h2>
 				<span class="count">{doneCount}/{tasks.length}</span>
 			</div>
 
@@ -145,17 +145,17 @@
 	</div>
 
 	<div class="today-col">
-		<!-- ── Protocolos ─────────────────────────────────── -->
+		<!-- ── Hábitos ─────────────────────────────────── -->
 		<section class="tile sec-protocols flex flex-col gap-4" aria-labelledby="t-hab">
 			<div class="tile-head">
-				<h2 id="t-hab" class="font-display text-xl">Protocolos</h2>
+				<h2 id="t-hab" class="font-display text-xl">Hábitos</h2>
 				<span class="count">{habitsDone}/{habits.length} hoje</span>
 			</div>
 			{#if loading}
 				<div class="skeleton-pulse h-24"></div>
 			{:else if habits.length === 0}
 				<p class="empty">
-					Nenhum protocolo ainda.
+					Nenhum hábito ainda.
 					<button type="button" class="link-btn" onclick={() => onOpenSection('protocols')}
 						>Criar o primeiro</button
 					>
@@ -189,7 +189,7 @@
 		</section>
 
 		<!-- ── Diário ─────────────────────────────────────── -->
-		<section class="tile sec-journal" aria-label="Diário de bordo">
+		<section class="tile sec-journal" aria-label="Diário">
 			<JournalTile onOpen={() => onOpenSection('journal')} />
 		</section>
 	</div>
@@ -233,10 +233,10 @@
 			{/if}
 		</section>
 
-		<!-- ── Missões ────────────────────────────────────── -->
+		<!-- ── Projetos ────────────────────────────────────── -->
 		<section class="tile sec-missions flex flex-col gap-4" aria-labelledby="t-mis">
 			<div class="tile-head">
-				<h2 id="t-mis" class="font-display text-xl">Missões</h2>
+				<h2 id="t-mis" class="font-display text-xl">Projetos</h2>
 				<button type="button" class="more" onclick={() => onOpenSection('missions')}
 					>Todas <ArrowRight size={15} /></button
 				>
@@ -244,7 +244,7 @@
 			{#if loading}
 				<div class="skeleton-pulse h-16"></div>
 			{:else if missionProgress.length === 0}
-				<p class="empty">Nenhuma missão ativa.</p>
+				<p class="empty">Nenhum projeto ativo.</p>
 			{:else}
 				<ul class="flex flex-col gap-4">
 					{#each missionProgress as m (m.goal.id)}
@@ -493,7 +493,7 @@
 		color: var(--color-base-content);
 	}
 
-	/* Missões */
+	/* Projetos */
 	.bar {
 		height: 10px;
 		border-radius: 999px;

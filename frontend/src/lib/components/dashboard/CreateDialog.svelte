@@ -26,8 +26,8 @@
 
 	const TITLES: Record<CreatableSection, string> = {
 		operations: 'Nova operação',
-		missions: 'Nova missão',
-		protocols: 'Novo protocolo',
+		missions: 'Novo projeto',
+		protocols: 'Novo hábito',
 		finance: 'Nova transação',
 		wishlist: 'Adicionar à wishlist'
 	};
