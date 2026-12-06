@@ -48,6 +48,7 @@ class Fatura:
     total: Decimal  # "Total da Fatura": o que foi cobrado/pago
     previous_balance: Decimal
     items: list[FaturaItem] = field(default_factory=list)
+    issuer: str = "bb"  # bb | mp
 
     @property
     def items_sum(self) -> Decimal:

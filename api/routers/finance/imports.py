@@ -6,7 +6,9 @@ from fastapi import APIRouter, HTTPException, UploadFile, status
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from bb_fatura import Fatura, FaturaError, parse_fatura
+from bb_fatura import Fatura, FaturaError, _read_text, parse_fatura_text
+from bradescard_fatura import is_bradescard_fatura, parse_bradescard_text
+from mp_fatura import is_mp_fatura, parse_mp_text
 from deps import CurrentUser, DB
 from finance_suggest import suggest
 from finance_balance import wallet_balance
@@ -61,12 +63,20 @@ def _ofx_preview(s: OFXStatement) -> ImportPreview:
     )
 
 
+_ISSUERS = {
+    "bb": ("Banco do Brasil", "BB", "BB Ourocard {last4}", "bb-card", "bb-fatura"),
+    "bc": ("Bradescard", "Amazon Prime", "Amazon Prime {last4}", "bradescard", "bradescard-fatura"),
+    "mp": ("Mercado Pago", "Mercado Pago", "Mercado Pago {last4}", "mp-card", "mp-fatura"),
+}
+
+
 def _fatura_preview(f: Fatura) -> ImportPreview:
+    institution, short, wallet_name, ext, source = _ISSUERS[f.issuer]
     last4 = next((i.card_last4 for i in f.items if i.card_last4), "0000")
     rows = []
     ref = f.closing or f.due  # parcela é cobrada nesta fatura: a data da compra original (jul, ago...) é antiga
     for i in f.items:
-        kind, category = suggest(i.description, i.amount, institution="Banco do Brasil", is_card=True, section=i.section)
+        kind, category = suggest(i.description, i.amount, institution=institution, is_card=True, section=i.section)
         rows.append(
             ImportRow(
                 key=i.import_key, date=ref if i.installment_num else i.date, description=i.description, amount=i.amount,
@@ -88,11 +98,11 @@ def _fatura_preview(f: Fatura) -> ImportPreview:
             "Confira antes de confirmar."
         )
     return ImportPreview(
-        source="bb-fatura", title=f"BB · fatura com vencimento em {f.due:%d/%m/%Y}",
+        source=source, title=f"{short} · fatura com vencimento em {f.due:%d/%m/%Y}",
         period_start=min(r.date for r in rows), period_end=f.due,
         wallet=WalletMatch(
-            id=None, name=f"BB Ourocard {last4}", type="card", emoji="💳",
-            institution="Banco do Brasil", external_id=f"bb-card:{last4}",
+            id=None, name=wallet_name.format(last4=last4), type="card", emoji="💳",
+            institution=institution, external_id=f"{ext}:{last4}",
         ),
         notes=notes, warnings=warnings, rows=rows,
     )
@@ -189,7 +199,14 @@ async def preview_import(user_id: CurrentUser, db: DB, file: UploadFile):
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Arquivo grande demais (máx. 10 MB).")
     try:
         if data[:5] == b"%PDF-":
-            preview = _fatura_preview(parse_fatura(data))
+            text = _read_text(data)
+            if is_mp_fatura(text):
+                fatura = parse_mp_text(text)
+            elif is_bradescard_fatura(text):
+                fatura = parse_bradescard_text(text)
+            else:
+                fatura = parse_fatura_text(text)
+            preview = _fatura_preview(fatura)
         else:
             preview = _ofx_preview(parse_ofx(data))
     except (OFXError, FaturaError) as exc:

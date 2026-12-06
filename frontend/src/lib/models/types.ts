@@ -101,12 +101,21 @@ export interface Wallet {
 	id: string;
 	user_id: string;
 	name: string;
-	type: 'cash' | 'vr' | 'inflow' | 'card';
+	type: 'cash' | 'vr' | 'inflow' | 'card' | 'invest';
 	emoji: string;
 	institution?: string | null;
 	currency: string;
 	balance: number;
 	/** Rende Fácil (reserva que cobre a conta), já somado em `balance` */
+	/** carteira de investimento: moedas valorizadas pela cotação */
+	holdings?: {
+		symbol: string;
+		name: string;
+		quantity: number;
+		price: number | null;
+		value: number | null;
+	}[];
+	invested?: number | null;
 	reserve?: number | null;
 	reserve_as_of?: string | null;
 	/** data do último saldo informado pelo banco (extrato importado) */

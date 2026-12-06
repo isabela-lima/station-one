@@ -32,7 +32,9 @@
 		if (!Number.isFinite(n) || n < 0) return showToast('Valor inválido', 'error');
 		saving = true;
 		try {
-			await api.finance.wallets.setReserve(wallet.id, { balance: n, as_of: today() });
+			if (wallet.type === 'invest')
+				await api.finance.wallets.setValue(wallet.id, { value: n, as_of: today() });
+			else await api.finance.wallets.setReserve(wallet.id, { balance: n, as_of: today() });
 			editing = false;
 			onChanged();
 		} catch {
@@ -42,10 +44,64 @@
 		}
 	}
 
+	let coin = $state('BTC');
+	let qty = $state('');
+	let editingCoin = $state(false);
+	const isCrypto = $derived(
+		(wallet.holdings?.length ?? 0) > 0 || wallet.name.toLowerCase().includes('cripto')
+	);
+
+	function pickCoin(symbol: string) {
+		coin = symbol;
+		const h = wallet.holdings?.find((x) => x.symbol === symbol);
+		qty = h ? String(Number(h.quantity)).replace('.', ',') : '';
+	}
+
+	async function saveHolding() {
+		const n = Number(qty.replace(/\./g, '').replace(',', '.'));
+		if (!Number.isFinite(n) || n < 0) return showToast('Quantidade inválida', 'error');
+		saving = true;
+		try {
+			await api.finance.wallets.setHolding(wallet.id, { symbol: coin, quantity: n });
+			editingCoin = false;
+			onChanged();
+		} catch {
+			showToast('Não consegui salvar', 'error');
+		} finally {
+			saving = false;
+		}
+	}
+
 	function formatCurrency(amount: number, currency: string) {
 		return new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(amount);
 	}
 </script>
+
+{#snippet valueEditor(label: string, placeholder: string)}
+	{#if editing}
+		<form
+			class="mt-2 flex items-center gap-1"
+			onsubmit={(e) => {
+				e.preventDefault();
+				saveReserve();
+			}}
+		>
+			<input class="input input-xs w-28" inputmode="decimal" {placeholder} bind:value />
+			<button type="submit" class="btn btn-xs btn-primary" disabled={saving}>Salvar</button>
+			<button type="button" class="btn btn-ghost btn-xs" onclick={() => (editing = false)}>×</button
+			>
+		</form>
+	{:else}
+		<button
+			type="button"
+			class="mt-1 inline-flex items-center gap-1 text-[10px] text-base-content/50 hover:text-base-content"
+			onclick={startEdit}
+		>
+			<PiggyBank size={11} />
+			{label}
+		</button>
+	{/if}
+{/snippet}
 
 <div
 	class="group relative flex flex-col gap-2 overflow-hidden rounded-xl p-4 transition-all duration-300 hover:-translate-y-1"
@@ -92,6 +148,68 @@
 				{formatCurrency(wallet.balance, wallet.currency)}
 			</div>
 		{/if}
+		{#if wallet.type === 'invest' && !isCrypto}
+			{@render valueEditor('Atualizar valor', 'Valor hoje')}
+		{:else if wallet.type === 'invest'}
+			{#each wallet.holdings ?? [] as h (h.symbol)}
+				<div class="mt-1 flex justify-between text-[11px] text-base-content/60">
+					<span>{Number(h.quantity)} {h.symbol}</span>
+					<span>
+						{h.price != null
+							? `cotação ${formatCurrency(Number(h.price), wallet.currency)}`
+							: 'sem cotação'}
+					</span>
+				</div>
+			{/each}
+			{#if wallet.invested != null && (wallet.holdings?.length ?? 0) > 0}
+				{@const result = wallet.balance - Number(wallet.invested)}
+				<div class="mt-1 text-[10px] text-base-content/50">
+					investido {formatCurrency(Number(wallet.invested), wallet.currency)} ·
+					<span style="color: {result < 0 ? 'var(--color-error)' : 'var(--color-success)'}">
+						{result < 0 ? '' : '+'}{formatCurrency(result, wallet.currency)}
+					</span>
+				</div>
+			{/if}
+			{#if editingCoin}
+				<form
+					class="mt-2 flex items-center gap-1"
+					onsubmit={(e) => {
+						e.preventDefault();
+						saveHolding();
+					}}
+				>
+					<select
+						class="select w-16 select-xs"
+						value={coin}
+						onchange={(e) => pickCoin(e.currentTarget.value)}
+					>
+						<option value="BTC">BTC</option>
+						<option value="ETH">ETH</option>
+					</select>
+					<input
+						class="input input-xs w-24"
+						inputmode="decimal"
+						placeholder="Quantidade"
+						bind:value={qty}
+					/>
+					<button type="submit" class="btn btn-xs btn-primary" disabled={saving}>Salvar</button>
+					<button type="button" class="btn btn-ghost btn-xs" onclick={() => (editingCoin = false)}
+						>×</button
+					>
+				</form>
+			{:else}
+				<button
+					type="button"
+					class="mt-1 inline-flex items-center gap-1 text-[10px] text-base-content/50 hover:text-base-content"
+					onclick={() => {
+						pickCoin(coin);
+						editingCoin = true;
+					}}
+				>
+					<PiggyBank size={11} /> Informar quantidade
+				</button>
+			{/if}
+		{/if}
 		{#if wallet.type === 'cash'}
 			{#if wallet.reserve != null}
 				<div class="mt-1 text-[10px] text-base-content/50">
@@ -99,39 +217,18 @@
 					{formatCurrency(Number(wallet.reserve), wallet.currency)}
 				</div>
 			{/if}
-			{#if editing}
-				<form
-					class="mt-2 flex items-center gap-1"
-					onsubmit={(e) => {
-						e.preventDefault();
-						saveReserve();
-					}}
-				>
-					<input
-						class="input input-xs w-28"
-						inputmode="decimal"
-						placeholder="Saldo no app do BB"
-						bind:value
-					/>
-					<button type="submit" class="btn btn-xs btn-primary" disabled={saving}>Salvar</button>
-					<button type="button" class="btn btn-ghost btn-xs" onclick={() => (editing = false)}
-						>×</button
-					>
-				</form>
-			{:else if wallet.institution?.toLowerCase().includes('brasil')}
-				<button
-					type="button"
-					class="mt-1 inline-flex items-center gap-1 text-[10px] text-base-content/50 hover:text-base-content"
-					onclick={startEdit}
-				>
-					<PiggyBank size={11} />
-					{wallet.reserve != null ? 'Corrigir saldo' : 'Informar saldo do app'}
-				</button>
+			{#if editing || wallet.institution?.toLowerCase().includes('brasil')}
+				{@render valueEditor(
+					wallet.reserve != null ? 'Corrigir saldo' : 'Informar saldo do app',
+					'Saldo no app do BB'
+				)}
 			{/if}
 		{/if}
 		{#if wallet.balance_as_of}
 			<div class="mt-1 text-[10px] text-base-content/40">
-				saldo informado pelo banco em {brDate(wallet.balance_as_of)}
+				{wallet.type === 'invest' ? 'valor informado' : 'saldo informado pelo banco'} em {brDate(
+					wallet.balance_as_of
+				)}
 			</div>
 		{/if}
 		{#each wallet.gaps ?? [] as gap}

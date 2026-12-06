@@ -183,6 +183,16 @@ export const finance = {
 		list: () => request<Wallet[]>('/finance/wallets'),
 		create: (body: { name: string; type: string; emoji?: string; currency?: string }) =>
 			request<Wallet>('/finance/wallets', { method: 'POST', body: JSON.stringify(body) }),
+		setValue: (id: string, body: { value: number; as_of: string }) =>
+			request<Wallet>(`/finance/wallets/${id}/value`, {
+				method: 'PUT',
+				body: JSON.stringify(body)
+			}),
+		setHolding: (id: string, body: { symbol: string; quantity: number }) =>
+			request<Wallet>(`/finance/wallets/${id}/holdings`, {
+				method: 'PUT',
+				body: JSON.stringify(body)
+			}),
 		setReserve: (id: string, body: { balance: number; as_of: string }) =>
 			request<Wallet>(`/finance/wallets/${id}/reserve`, {
 				method: 'PUT',

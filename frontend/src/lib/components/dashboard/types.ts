@@ -71,7 +71,7 @@ export type FormPayload =
 	| {
 			kind: 'wallet';
 			name: string;
-			type: 'cash' | 'vr' | 'inflow';
+			type: 'cash' | 'vr' | 'inflow' | 'invest';
 			emoji: string;
 			currency: string;
 	  }

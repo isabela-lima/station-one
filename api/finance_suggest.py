@@ -19,7 +19,7 @@ def _norm(text: str) -> str:
 # Movimentação entre contas suas ou pagamento de fatura: mexe no saldo, não é gasto.
 _TRANSFER = re.compile(
     r"rende facil|pagto cartao credito|pgto\. cash|pagamento recebido|open finance|"
-    r"pagamento de fatura|bradescard|mercado pago"
+    r"pagamento de fatura|pagamento da fatura|bradescard|mercado pago"
 )
 _INVESTMENT = re.compile(r"criptomoeda")
 _IOF = re.compile(r"^iof\b|\biof - ")
@@ -36,10 +36,10 @@ _SECTION = {
 _KEYWORDS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"ifood|ifd\*|restaurant|burger|mcdonald|sushi|delale|lanchonete|padaria|supermerc|mercadinho|atacad|hortifruti|assai|carrefour"), "food"),
     (re.compile(r"mercadolivre|mercado livre|amazon|magalu|shopee|aliexpress|shein|americanas"), "shopping"),
-    (re.compile(r"\buber\b|\b99\b|auto posto|posto |estaciona"), "transport"),
+    (re.compile(r"\buber|\b99\b|auto posto|posto |estaciona"), "transport"),
     (re.compile(r"spotify|netflix|telecine|apple\.com/bill|microsoft|google|openrouter|paddle|youtube|prime"), "subscriptions"),
     (re.compile(r"farmacia|drogaria|drogasil|pacheco|raia"), "pharma"),
-    (re.compile(r"\btim\b|claro|vivo|energia|celpa|agua|internet|boleto"), "bills"),
+    (re.compile(r"\btim\b|claro|vivo|energia|celpa|agua|internet|boleto|multa contratual|juros de mora|encargos contratuais"), "bills"),
 ]
 
 

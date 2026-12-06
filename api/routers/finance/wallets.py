@@ -6,7 +6,8 @@ from sqlalchemy import func, select
 
 from deps import CurrentUser, DB
 from finance_balance import reserve_now, wallet_balance, wallet_state
-from models.finance import Transaction, Wallet
+from crypto_quotes import COINS, quotes_brl
+from models.finance import BalanceCheckpoint, Transaction, Wallet, WalletHolding
 from schemas.finance import (
     CategoryType,
     TransactionCreate,
@@ -14,6 +15,9 @@ from schemas.finance import (
     WalletCreate,
     WalletGap,
     ReserveSet,
+    HoldingOut,
+    HoldingSet,
+    ValueSet,
     WalletOut,
     WalletSuggestion,
 )
@@ -48,10 +52,42 @@ async def wallet_out(db: DB, w: Wallet) -> WalletOut:
     """Carteira com saldo ancorado no banco e os buracos que o histórico ainda tem."""
     balance, as_of, gaps = await wallet_state(db, w.id)
     out = WalletOut.model_validate(w)
+    if w.type == "invest":
+        return await _invest_out(db, w, out)
     reserve = await reserve_now(db, w)
     out.reserve = reserve
     out.balance, out.balance_as_of = balance + (reserve or Decimal("0")), as_of
     out.gaps = [WalletGap(start=g.start, end=g.end, missing=g.missing) for g in gaps]
+    return out
+
+
+async def _invest_out(db: DB, w: Wallet, out: WalletOut) -> WalletOut:
+    rows = (await db.execute(select(WalletHolding).where(WalletHolding.wallet_id == w.id))).scalars().all()
+    prices = await quotes_brl()
+    total = Decimal("0")
+    for h in sorted(rows, key=lambda x: x.symbol):
+        price = prices.get(h.symbol)
+        value = (h.quantity * price).quantize(Decimal("0.01")) if price is not None else None
+        total += value or Decimal("0")
+        out.holdings.append(HoldingOut(symbol=h.symbol, name=COINS[h.symbol][1], quantity=h.quantity, price=price, value=value))
+    manual, as_of, _ = await wallet_state(db, w.id)  # valor informado à mão (cofre, renda fixa...)
+    out.balance, out.balance_as_of = total + manual, as_of
+    if not rows:
+        return out
+    # investido = o que saiu da conta para comprar cripto, menos o que voltou das vendas
+    net = (
+        await db.execute(
+            select(func.coalesce(func.sum(Transaction.amount), 0))
+            .join(Wallet, Wallet.id == Transaction.wallet_id)
+            .where(
+                Wallet.user_id == w.user_id,
+                Wallet.institution == w.institution,
+                Wallet.type == "cash",
+                Transaction.description.ilike("%criptomoeda%"),
+            )
+        )
+    ).scalar() or Decimal("0")
+    out.invested = -net
     return out
 
 
@@ -92,6 +128,51 @@ async def set_reserve(user_id: CurrentUser, db: DB, wallet_id: UUID, body: Reser
     if reserve < 0:
         raise HTTPException(status_code=422, detail="Esse saldo é menor que o da conta: confira o valor.")
     wallet.reserve_balance, wallet.reserve_as_of = reserve, body.as_of
+    await db.flush()
+    return await wallet_out(db, wallet)
+
+
+@router.put("/{wallet_id}/value", response_model=WalletOut)
+async def set_value(user_id: CurrentUser, db: DB, wallet_id: UUID, body: ValueSet):
+    """Investimento sem cotação (ex.: cofre de emergência): o usuário informa quanto vale hoje."""
+    wallet = (
+        await db.execute(select(Wallet).where(Wallet.id == wallet_id, Wallet.user_id == UUID(user_id)))
+    ).scalar_one_or_none()
+    if not wallet or wallet.type != "invest":
+        raise HTTPException(status_code=404, detail="Wallet not found")
+    cp = (
+        await db.execute(
+            select(BalanceCheckpoint).where(BalanceCheckpoint.wallet_id == wallet_id, BalanceCheckpoint.as_of == body.as_of)
+        )
+    ).scalar_one_or_none()
+    if cp:
+        cp.balance = body.value
+    else:
+        db.add(
+            BalanceCheckpoint(user_id=UUID(user_id), wallet_id=wallet_id, as_of=body.as_of, balance=body.value, source="manual")
+        )
+    await db.flush()
+    return await wallet_out(db, wallet)
+
+
+@router.put("/{wallet_id}/holdings", response_model=WalletOut)
+async def set_holding(user_id: CurrentUser, db: DB, wallet_id: UUID, body: HoldingSet):
+    """Carteira de investimento: quanto de cada moeda o usuário tem (o valor vem da cotação)."""
+    wallet = (
+        await db.execute(select(Wallet).where(Wallet.id == wallet_id, Wallet.user_id == UUID(user_id)))
+    ).scalar_one_or_none()
+    if not wallet:
+        raise HTTPException(status_code=404, detail="Wallet not found")
+    symbol = body.symbol.upper()
+    if symbol not in COINS or body.quantity < 0:
+        raise HTTPException(status_code=422, detail="Moeda ou quantidade inválida.")
+    h = (
+        await db.execute(select(WalletHolding).where(WalletHolding.wallet_id == wallet_id, WalletHolding.symbol == symbol))
+    ).scalar_one_or_none()
+    if h:
+        h.quantity = body.quantity
+    else:
+        db.add(WalletHolding(user_id=UUID(user_id), wallet_id=wallet_id, symbol=symbol, quantity=body.quantity))
     await db.flush()
     return await wallet_out(db, wallet)
 

@@ -149,7 +149,7 @@
 			await onSubmit({
 				kind: 'wallet',
 				name: walletName.trim(),
-				type: walletType as 'cash' | 'vr' | 'inflow',
+				type: walletType as 'cash' | 'vr' | 'inflow' | 'invest',
 				emoji: walletEmoji.trim() || '💰',
 				currency: 'BRL'
 			});
@@ -342,6 +342,7 @@
 					<option value="cash">Cash (Dinheiro)</option>
 					<option value="vr">VR/VA (Benefício)</option>
 					<option value="inflow">Inflow (Receita)</option>
+					<option value="invest">Investimento (valor manual)</option>
 				</select>
 				<input
 					class="input-bordered input input-sm w-full"

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-WalletType = Literal["cash", "vr", "inflow", "card"]
+WalletType = Literal["cash", "vr", "inflow", "card", "invest"]
 CategoryType = Literal[
     "food", "transport", "health", "personal", "debt", "savings", "pharma", "other",
     "salary", "extra_income", "subscriptions", "shopping", "leisure", "bills", "travel",
@@ -29,6 +29,14 @@ class WalletGap(BaseModel):
     missing: Decimal  # diferença que os lançamentos importados não explicam
 
 
+class HoldingOut(BaseModel):
+    symbol: str
+    name: str
+    quantity: Decimal
+    price: Decimal | None = None  # R$ por unidade; None se a cotação falhou
+    value: Decimal | None = None
+
+
 class WalletOut(BaseModel):
     model_config = {"from_attributes": True}
 
@@ -41,6 +49,8 @@ class WalletOut(BaseModel):
     institution: str | None = None
     created_at: datetime
     balance: Decimal = Decimal("0")  # computed field, injected by router (já inclui a reserva)
+    holdings: list[HoldingOut] = []  # carteira de investimento: moedas e valor pela cotação
+    invested: Decimal | None = None  # compras − vendas de cripto nos extratos da mesma instituição
     reserve: Decimal | None = None  # Rende Fácil hoje: informado + movimentos depois da data
     reserve_as_of: Date | None = None  # data em que o usuário informou a reserva
     balance_as_of: Date | None = None  # data do último saldo informado pelo banco
@@ -50,6 +60,16 @@ class WalletOut(BaseModel):
 class ReserveSet(BaseModel):
     balance: Decimal
     as_of: Date
+
+
+class ValueSet(BaseModel):
+    value: Decimal
+    as_of: Date
+
+
+class HoldingSet(BaseModel):
+    symbol: str
+    quantity: Decimal
 
 
 class WalletBalance(BaseModel):
