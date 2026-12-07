@@ -7,6 +7,7 @@ from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
+from crypto_quotes import snapshot_loop
 from database import engine
 from routers.items import router as items_router
 from routers.goals import goals_router
@@ -22,6 +23,9 @@ from routers.finance.simulator import router as simulator_router
 from routers.finance.health_logs import router as health_logs_router
 from routers.finance.budgets import router as budgets_router
 from routers.finance.imports import router as imports_router
+from routers.finance.summary import router as summary_router
+from routers.finance.insights import router as insights_router
+from routers.finance.health import router as health_router
 
 # Logs do próprio app (ex.: tempos do assistente) no terminal, independentes do
 # nível do uvicorn. SQL continua de fora (ver SQL_ECHO em config.py).
@@ -41,7 +45,9 @@ async def lifespan(_app: FastAPI):
         await asyncio.gather(*(_warm_connection() for _ in range(2)))
     except Exception:  # sem banco na subida (ex.: testes/CI): segue, conecta sob demanda
         pass
+    task = asyncio.create_task(snapshot_loop())  # histórico diário da cotação de cripto
     yield
+    task.cancel()
 
 
 async def _warm_connection() -> None:
@@ -85,6 +91,9 @@ app.include_router(simulator_router)
 app.include_router(health_logs_router)
 app.include_router(budgets_router)
 app.include_router(imports_router)
+app.include_router(summary_router)
+app.include_router(insights_router)
+app.include_router(health_router)
 
 
 @app.get("/health")

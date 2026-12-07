@@ -6,7 +6,7 @@ export interface Toast {
 	type: 'success' | 'error' | 'info';
 }
 
-// ─── Tarefas / Missões ───────────────────────────────────────────────
+// ─── Tarefas / Projetos ───────────────────────────────────────────────
 
 export interface Item {
 	id: string;
@@ -18,13 +18,13 @@ export interface Item {
 	priority: boolean;
 	/** Dia do prazo, "YYYY-MM-DD" (sem hora) — use os helpers de $lib/dates */
 	due_date?: string | null;
-	/** Missão à qual a tarefa pertence (antes: "marco") */
+	/** Projeto à qual a tarefa pertence (antes: "marco") */
 	goal_id: string | null;
 	completed_at: string | null;
 	created_at: string;
 }
 
-// ─── Diário de bordo ──────────────────────────────────────────────────────────
+// ─── Diário ──────────────────────────────────────────────────────────
 
 export interface LogEntry {
 	id: string;
@@ -101,11 +101,31 @@ export interface Wallet {
 	id: string;
 	user_id: string;
 	name: string;
-	type: 'cash' | 'vr' | 'inflow' | 'card';
+	type: 'cash' | 'vr' | 'inflow' | 'card' | 'invest';
 	emoji: string;
 	institution?: string | null;
 	currency: string;
 	balance: number;
+	/** Rende Fácil (reserva que cobre a conta), já somado em `balance` */
+	/** carteira de investimento: moedas valorizadas pela cotação */
+	holdings?: {
+		symbol: string;
+		name: string;
+		quantity: number;
+		price: number | null;
+		value: number | null;
+		change_pct?: number | null;
+	}[];
+	value_history?: number[];
+	monthly_goal?: number | null;
+	saved_this_month?: number | null;
+	invested?: number | null;
+	reserve?: number | null;
+	reserve_as_of?: string | null;
+	/** data do último saldo informado pelo banco (extrato importado) */
+	balance_as_of?: string | null;
+	/** intervalos em que faltam lançamentos entre dois saldos do banco */
+	gaps?: { start: string; end: string; missing: number }[];
 	created_at: string;
 }
 
@@ -300,6 +320,8 @@ export interface ImportRow {
 	category: ExpenseCategory;
 	installment_num: number | null;
 	installment_total: number | null;
+	/** quando o banco lançou (a data do lançamento pode ser a da compra) */
+	posted: string | null;
 	section: string | null;
 	/** já importado antes */
 	duplicate: boolean;
@@ -315,13 +337,17 @@ export interface ImportWallet {
 }
 
 export interface ImportPreview {
-	source: 'ofx-account' | 'ofx-card' | 'bb-fatura';
+	source: 'ofx-account' | 'ofx-card' | 'bb-fatura' | 'mp-fatura' | 'bradescard-fatura';
 	title: string;
 	period_start: string | null;
 	period_end: string | null;
 	wallet: ImportWallet;
-	opening_balance: number | null;
-	opening_date: string | null;
+	/** saldo que o banco informa no extrato (só conta) */
+	ledger_balance: number | null;
+	ledger_date: string | null;
+	/** meses (AAAA-MM) que o arquivo cobre */
+	months: string[];
+	notes: string[];
 	warnings: string[];
 	rows: ImportRow[];
 }
@@ -330,5 +356,43 @@ export interface ImportResult {
 	wallet_id: string;
 	imported: number;
 	skipped: number;
-	opening_balance_added: boolean;
+	checkpoint_saved: boolean;
+	/** saldo atual da carteira depois de importar */
+	balance: number;
+}
+
+export interface MonthSummary {
+	month: string;
+	spent: number;
+	income: number;
+	by_category: { category: string; amount: number }[];
+	by_wallet: { wallet_id: string | null; spent: number; income: number }[];
+	/** meses que têm lançamentos, do mais recente ao mais antigo */
+	months: string[];
+}
+
+export interface Insight {
+	id: string;
+	tone: 'good' | 'info' | 'warn';
+	title: string;
+	detail?: string | null;
+}
+
+export interface Insights {
+	month: string;
+	items: Insight[];
+}
+
+export interface HealthIndicator {
+	id: string;
+	label: string;
+	value: string;
+	status: 'good' | 'warn' | 'bad' | 'info';
+	detail: string;
+}
+
+export interface Health {
+	indicators: HealthIndicator[];
+	commitments: { month: string; amount: number }[];
+	commitments_total: number;
 }

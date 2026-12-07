@@ -12,7 +12,7 @@ CATEGORY_CHOICES = (
     "food", "transport", "health", "personal", "debt", "savings", "pharma", "other",
     "salary", "extra_income", "subscriptions", "shopping", "leisure", "bills", "travel",
 )
-WALLET_TYPE_CHOICES = ("cash", "vr", "inflow", "card")
+WALLET_TYPE_CHOICES = ("cash", "vr", "inflow", "card", "invest")
 # Só expense/income entram em gastos e renda; o resto mexe no saldo sem contar como um nem outro.
 KIND_CHOICES = ("expense", "income", "transfer", "investment", "adjustment")
 
@@ -27,14 +27,35 @@ class Wallet(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
-    type: Mapped[str] = mapped_column(String(10), nullable=False)  # cash | vr | inflow | card
+    type: Mapped[str] = mapped_column(String(10), nullable=False)  # cash | vr | inflow | card | invest
     emoji: Mapped[str] = mapped_column(String(10), default="💵")
     currency: Mapped[str] = mapped_column(String(3), default="BRL")
     institution: Mapped[str | None] = mapped_column(Text)
     external_id: Mapped[str | None] = mapped_column(Text)  # conta/cartão no arquivo importado
+    reserve_balance: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # Rende Fácil, informado pelo usuário
+    reserve_as_of: Mapped[date | None] = mapped_column(Date)
+    monthly_goal: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))  # quanto guardar por mês (investimento)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     transactions: Mapped[list["Transaction"]] = relationship("Transaction", back_populates="wallet", foreign_keys="Transaction.wallet_id")
+
+
+class CryptoQuote(Base):
+    __tablename__ = "crypto_quotes"
+
+    symbol: Mapped[str] = mapped_column(Text, primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    price_brl: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+
+
+class WalletHolding(Base):
+    __tablename__ = "wallet_holdings"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    wallet_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("wallets.id"), nullable=False)
+    symbol: Mapped[str] = mapped_column(Text, nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(24, 10), nullable=False)
 
 
 class Transaction(Base):
@@ -48,6 +69,7 @@ class Transaction(Base):
     category: Mapped[str] = mapped_column(String(20), nullable=False)
     kind: Mapped[str] = mapped_column(String(12), nullable=False, default=_kind_from_amount)
     import_key: Mapped[str | None] = mapped_column(Text)
+    posted_on: Mapped[date | None] = mapped_column(Date)  # quando o banco lançou (date pode ser a da compra)
     description: Mapped[str | None] = mapped_column(Text)
     suggested_wallet_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("wallets.id"))
     date: Mapped[date] = mapped_column(Date, nullable=False, server_default=func.current_date())
@@ -97,4 +119,18 @@ class HealthLog(Base):
     hrv_score: Mapped[int | None] = mapped_column(Integer)   # futuro: Apple Watch
     energy_level: Mapped[int | None] = mapped_column(Integer)  # 1-5
     notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BalanceCheckpoint(Base):
+    """Saldo informado pelo banco num extrato, numa data. Ancora o saldo da conta."""
+
+    __tablename__ = "balance_checkpoints"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    wallet_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("wallets.id"), nullable=False)
+    as_of: Mapped[date] = mapped_column(Date, nullable=False)
+    balance: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    source: Mapped[str] = mapped_column(Text, default="import")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

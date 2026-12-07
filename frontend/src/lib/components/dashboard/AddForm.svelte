@@ -149,7 +149,7 @@
 			await onSubmit({
 				kind: 'wallet',
 				name: walletName.trim(),
-				type: walletType as 'cash' | 'vr' | 'inflow',
+				type: walletType as 'cash' | 'vr' | 'inflow' | 'invest',
 				emoji: walletEmoji.trim() || '💰',
 				currency: 'BRL'
 			});
@@ -171,9 +171,9 @@
 		activeSection === 'operations'
 			? 'Criar Operação'
 			: activeSection === 'missions'
-				? 'Criar Missão'
+				? 'Criar Projeto'
 				: activeSection === 'protocols'
-					? 'Criar Protocolo'
+					? 'Criar Hábito'
 					: activeSection === 'finance'
 						? selectedType === 'transaction'
 							? 'Lançar Transação'
@@ -233,13 +233,13 @@
 		</div>
 		{#if goals.length > 0}
 			<label class="flex flex-col gap-1.5 text-xs text-base-content/70">
-				Missão (opcional)
+				Projeto (opcional)
 				<select
 					class="select-bordered select w-full select-sm"
 					style={S.cyan}
 					bind:value={taskGoalId}
 				>
-					<option value="">Sem missão</option>
+					<option value="">Sem projeto</option>
 					{#each goals as g (g.id)}
 						<option value={g.id}>{g.title}</option>
 					{/each}
@@ -247,7 +247,7 @@
 			</label>
 		{/if}
 	{:else if activeSection === 'missions'}
-		<label class="sr-only" for="goal-title">Missão</label>
+		<label class="sr-only" for="goal-title">Projeto</label>
 		<input
 			id="goal-title"
 			class="input-bordered input input-sm w-full"
@@ -258,7 +258,7 @@
 			required
 		/>
 		<p class="text-xs text-base-content/60">
-			Depois de criar, adicione as tarefas da missão na página Missões.
+			Depois de criar, adicione as tarefas do projeto na página Projetos.
 		</p>
 	{:else if activeSection === 'finance'}
 		<!-- Type tabs -->
@@ -342,6 +342,7 @@
 					<option value="cash">Cash (Dinheiro)</option>
 					<option value="vr">VR/VA (Benefício)</option>
 					<option value="inflow">Inflow (Receita)</option>
+					<option value="invest">Investimento (valor manual)</option>
 				</select>
 				<input
 					class="input-bordered input input-sm w-full"
@@ -374,7 +375,7 @@
 				/>
 			</div>
 			<p class="pl-1 text-[10px] text-base-content/25">
-				Protocolos são hábitos diários com contagem de streak 🔥
+				Hábitos diários, com contagem de sequência 🔥
 			</p>
 		</div>
 	{:else if activeSection === 'wishlist'}

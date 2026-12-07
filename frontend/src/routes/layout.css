@@ -13,36 +13,67 @@
  * Componentes usam esses tokens — nunca cor fixa.
  */
 
-/* ── A · Órbita — espacial, modernizado ─────────────────── */
+/* ── A · Herta — estação espacial: violeta profundo, cristal e linhas finas ── */
 @plugin 'daisyui/theme' {
-	name: 'orbita';
+	name: 'herta';
 	default: true;
 	prefersdark: true;
 	color-scheme: 'dark';
 
-	--color-base-100: #0b0d14;
-	--color-base-200: #12151f;
-	--color-base-300: #1f2433;
-	--color-base-content: #e6e8ef;
-	--color-primary: #22d3ee;
-	--color-primary-content: #062430;
-	--color-secondary: #8b5cf6;
+	--color-base-100: #0c0a1c;
+	--color-base-200: #151230;
+	--color-base-300: #2b2556;
+	--color-base-content: #ece9ff;
+	--color-primary: #b79bff;
+	--color-primary-content: #140c2e;
+	--color-secondary: #f4a9ff;
+	--color-secondary-content: #2a0f33;
+	--color-accent: #8fd3ff;
+	--color-accent-content: #08202e;
+	--color-neutral: #1d1840;
+	--color-neutral-content: #a9a3d6;
+	--color-info: #9fb4ff;
+	--color-info-content: #0c0a1c;
+	--color-success: #7ee0c3;
+	--color-success-content: #0c0a1c;
+	--color-warning: #ffd98a;
+	--color-warning-content: #0c0a1c;
+	--color-error: #ff8aa8;
+	--color-error-content: #0c0a1c;
+	--radius-box: 0.5rem;
+	--radius-field: 0.375rem;
+	--radius-selector: 0.25rem;
+}
+
+/* ── A2 · Herta clara — creme, violeta e dourado ── */
+@plugin 'daisyui/theme' {
+	name: 'herta-claro';
+	prefersdark: false;
+	color-scheme: 'light';
+
+	--color-base-100: #efe8e1;
+	--color-base-200: #faf6f1;
+	--color-base-300: #ddd2c8;
+	--color-base-content: #2a1b4d;
+	--color-primary: #6b49c8;
+	--color-primary-content: #ffffff;
+	--color-secondary: #b8862f;
 	--color-secondary-content: #ffffff;
-	--color-accent: #22d3ee;
-	--color-accent-content: #062430;
-	--color-neutral: #1a1e2b;
-	--color-neutral-content: #a3a9ba;
-	--color-info: #38bdf8;
-	--color-info-content: #0b0d14;
-	--color-success: #34d399;
-	--color-success-content: #0b0d14;
-	--color-warning: #fbbf24;
-	--color-warning-content: #0b0d14;
-	--color-error: #f87171;
-	--color-error-content: #0b0d14;
-	--radius-box: 0.875rem;
-	--radius-field: 0.625rem;
-	--radius-selector: 0.5rem;
+	--color-accent: #8f6fd8;
+	--color-accent-content: #ffffff;
+	--color-neutral: #2a1b4d;
+	--color-neutral-content: #efe8e1;
+	--color-info: #5a6fd6;
+	--color-info-content: #ffffff;
+	--color-success: #1f8a64;
+	--color-success-content: #ffffff;
+	--color-warning: #b9791a;
+	--color-warning-content: #ffffff;
+	--color-error: #c0304f;
+	--color-error-content: #ffffff;
+	--radius-box: 0.5rem;
+	--radius-field: 0.375rem;
+	--radius-selector: 0.25rem;
 }
 
 /* ── B · Diário — minimalista, denso ────────────────────── */
@@ -107,40 +138,81 @@
 }
 
 /* ── Tokens além do DaisyUI ─────────────────────────────── */
-[data-theme='orbita'] {
-	--font-display: 'Space Grotesk', system-ui, sans-serif;
+[data-theme='herta'] {
+	--font-display: 'Sora', system-ui, sans-serif;
 	--font-body: 'IBM Plex Sans', system-ui, sans-serif;
 	--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 	--display-weight: 600;
-	--display-tracking: -0.02em;
+	--display-tracking: -0.01em;
 
-	--c-ops: #22d3ee;
-	--c-ops-soft: #0f2129;
-	--c-ops-ink: #67e8f9;
-	--c-missions: #8b5cf6;
-	--c-missions-soft: #1b1630;
-	--c-missions-ink: #c4b5fd;
-	--c-protocols: #fb923c;
-	--c-protocols-soft: #2a1a10;
-	--c-protocols-ink: #fdba74;
-	--c-finance: #34d399;
-	--c-finance-soft: #0f2620;
-	--c-finance-ink: #6ee7b7;
-	--c-wishlist: #f472b6;
-	--c-wishlist-soft: #2a1322;
-	--c-wishlist-ink: #f9a8d4;
-	--c-journal: #fbbf24;
-	--c-journal-soft: #29220f;
-	--c-journal-ink: #fcd34d;
-	--c-today: #e6e8ef;
-	--c-today-soft: #1a1e2b;
-	--c-today-ink: #e6e8ef;
+	--c-ops: #8fd3ff;
+	--c-ops-soft: #11203a;
+	--c-ops-ink: #b9e4ff;
+	--c-missions: #b79bff;
+	--c-missions-soft: #1f1744;
+	--c-missions-ink: #d6c7ff;
+	--c-protocols: #f4a9ff;
+	--c-protocols-soft: #2b1640;
+	--c-protocols-ink: #f9ceff;
+	--c-finance: #7ee0c3;
+	--c-finance-soft: #10283a;
+	--c-finance-ink: #aef0dc;
+	--c-wishlist: #ff9ec7;
+	--c-wishlist-soft: #2d1538;
+	--c-wishlist-ink: #ffc6de;
+	--c-journal: #ffd98a;
+	--c-journal-soft: #2a2140;
+	--c-journal-ink: #ffe8b5;
+	--c-today: #ece9ff;
+	--c-today-soft: #1d1840;
+	--c-today-ink: #ece9ff;
 
-	--tile-radius: 14px;
+	--tile-radius: 8px;
 	--tile-pad: 20px;
-	--tile-border: 1px solid #1f2433;
-	--tile-shadow: none;
-	--tile-accent-w: 0px;
+	--tile-border: 1px solid #2f2860;
+	--tile-shadow: 0 10px 36px -16px rgba(122, 82, 255, 0.45);
+	--tile-accent-w: 2px;
+	--hero-size: 2.25rem;
+	--gold: #e2bb6b;
+	--font-label: 'Syncopate', 'Sora', sans-serif;
+}
+
+[data-theme='herta-claro'] {
+	--font-display: 'Sora', system-ui, sans-serif;
+	--font-body: 'IBM Plex Sans', system-ui, sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+	--display-weight: 600;
+	--display-tracking: -0.01em;
+	--font-label: 'Syncopate', 'Sora', sans-serif;
+	--gold: #b8892e;
+
+	--c-ops: #5a6fd6;
+	--c-ops-soft: #e4e8fb;
+	--c-ops-ink: #3a4ba8;
+	--c-missions: #6b49c8;
+	--c-missions-soft: #ebe3fa;
+	--c-missions-ink: #4b2f9a;
+	--c-protocols: #b8509f;
+	--c-protocols-soft: #f6e3f0;
+	--c-protocols-ink: #8a2f74;
+	--c-finance: #6b49c8;
+	--c-finance-soft: #ebe3fa;
+	--c-finance-ink: #4b2f9a;
+	--c-wishlist: #c0304f;
+	--c-wishlist-soft: #fbe3e8;
+	--c-wishlist-ink: #8e1f39;
+	--c-journal: #b8892e;
+	--c-journal-soft: #f6ecd2;
+	--c-journal-ink: #7a5a14;
+	--c-today: #2a1b4d;
+	--c-today-soft: #e2d8cd;
+	--c-today-ink: #2a1b4d;
+
+	--tile-radius: 8px;
+	--tile-pad: 20px;
+	--tile-border: 1px solid #d9cbbd;
+	--tile-shadow: 0 8px 28px -14px rgba(74, 47, 154, 0.35);
+	--tile-accent-w: 2px;
 	--hero-size: 2.25rem;
 }
 
@@ -256,6 +328,30 @@
 	--sec-ink: var(--c-journal-ink);
 }
 
+[data-theme='herta'] body {
+	/* Estação: degradê violeta (escuro em cima, lilás embaixo) + círculos finos de relógio/astrolábio */
+	background-image:
+		radial-gradient(800px 480px at -5% 105%, rgba(167, 130, 240, 0.35), transparent 62%),
+		repeating-radial-gradient(
+			circle at 92% 8%,
+			transparent 0 46px,
+			rgba(214, 199, 255, 0.07) 46px 47px
+		),
+		linear-gradient(160deg, #150c30 0%, #22154a 50%, #33215f 100%);
+	background-attachment: fixed;
+}
+
+[data-theme='herta-claro'] body {
+	background-image:
+		radial-gradient(800px 480px at -5% 105%, rgba(143, 111, 216, 0.22), transparent 62%),
+		repeating-radial-gradient(
+			circle at 92% 8%,
+			transparent 0 46px,
+			rgba(74, 47, 154, 0.07) 46px 47px
+		);
+	background-attachment: fixed;
+}
+
 body {
 	background-color: var(--color-base-100);
 	color: var(--color-base-content);
@@ -287,6 +383,49 @@ body {
 		inset 0 var(--tile-accent-w) 0 var(--sec, transparent),
 		var(--tile-shadow);
 	min-width: 0;
+}
+
+/* Etiqueta de seção: retângulo violeta com quadradinhos nas pontas (como nos banners do jogo) */
+.tag-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 12px;
+	background: color-mix(in oklab, var(--color-primary) 55%, #1a1038);
+	color: #fff;
+	font: 700 10px/1 var(--font-label, var(--font-display));
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	text-shadow: 0 0 10px rgba(214, 199, 255, 0.7);
+}
+.tag-label::before,
+.tag-label::after {
+	content: '';
+	width: 5px;
+	height: 5px;
+	background: #fff;
+}
+
+[data-theme='herta'] .tile {
+	background: linear-gradient(180deg, rgba(30, 20, 66, 0.9), rgba(21, 14, 48, 0.92));
+}
+
+/* Moldura dourada com estrela de quatro pontas no canto (como a moldura do banner) */
+.gold-frame {
+	position: relative;
+	box-shadow:
+		0 0 0 3px var(--color-base-100),
+		0 0 0 4px color-mix(in oklab, var(--gold, var(--color-primary)) 80%, transparent);
+}
+.gold-frame::after {
+	content: '✦';
+	position: absolute;
+	top: -12px;
+	right: -8px;
+	font-size: 20px;
+	line-height: 1;
+	color: var(--gold, var(--color-primary));
+	text-shadow: 0 0 10px color-mix(in oklab, var(--gold, var(--color-primary)) 70%, transparent);
 }
 
 /* ─── Card interno (itens de lista dentro de tiles e páginas de seção) ─── */

@@ -16,7 +16,7 @@
 		index = 0
 	}: {
 		goal: Goal;
-		/** Tarefas desta missão */
+		/** Tarefas desta projeto */
 		tasks: Item[];
 		onToggleTask: (id: string) => void;
 		onDeleteTask: (id: string) => void;
@@ -67,8 +67,8 @@
 		<button
 			type="button"
 			class="icon-btn"
-			aria-label="Apagar missão {goal.title}"
-			title="Apagar missão (as tarefas continuam, sem missão)"
+			aria-label="Apagar projeto {goal.title}"
+			title="Apagar projeto (as tarefas continuam, sem projeto)"
 			disabled={pendingIds.has(goal.id)}
 			onclick={() => onDeleteGoal(goal.id)}
 		>

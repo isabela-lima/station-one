@@ -15,7 +15,7 @@
 
 <div class="flex flex-col gap-4">
 	<div class="flex items-center justify-between gap-3">
-		<h2 class="font-display text-xl">Diário de bordo</h2>
+		<h2 class="font-display text-xl">Diário</h2>
 		<button type="button" class="more" onclick={onOpen}>Abrir <ArrowRight size={15} /></button>
 	</div>
 

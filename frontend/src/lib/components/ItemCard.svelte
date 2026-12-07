@@ -18,7 +18,7 @@
 		onToggle: (id: string) => void;
 		onDelete: (id: string) => void;
 		onTogglePriority?: (id: string) => void;
-		/** Nome da missão da tarefa, quando houver (mostrado como etiqueta) */
+		/** Nome do projeto da tarefa, quando houver (mostrado como etiqueta) */
 		missionTitle?: string | null;
 		onOpenMission?: () => void;
 		/** Define/limpa o prazo ("YYYY-MM-DD" ou null) */

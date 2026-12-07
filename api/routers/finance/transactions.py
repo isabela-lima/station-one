@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from calendar import monthrange
 from decimal import Decimal
 from uuid import UUID
 
@@ -7,9 +8,16 @@ from sqlalchemy import func, select
 
 from deps import CurrentUser, DB
 from models.finance import Debt, Transaction, Wallet
+from routers.finance.wallets import wallet_out
 from schemas.finance import AutonomyIndicator, FinanceOverview, TransactionCreate, TransactionOut, WalletOut
 
 router = APIRouter(prefix="/finance/transactions", tags=["finance"])
+
+
+def month_range(month: str) -> tuple[date, date]:
+    """'2026-11' → (2026-11-01, 2026-11-30)"""
+    year, mon = int(month[:4]), int(month[5:7])
+    return date(year, mon, 1), date(year, mon, monthrange(year, mon)[1])
 
 
 @router.get("", response_model=list[TransactionOut])
@@ -18,7 +26,8 @@ async def list_transactions(
     db: DB,
     wallet_id: UUID | None = Query(None),
     category: str | None = Query(None),
-    limit: int = Query(50, le=200),
+    month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),  # AAAA-MM
+    limit: int = Query(50, le=1000),
 ):
     q = (
         select(Transaction)
@@ -30,6 +39,9 @@ async def list_transactions(
         q = q.where(Transaction.wallet_id == wallet_id)
     if category:
         q = q.where(Transaction.category == category)
+    if month:
+        start, end = month_range(month)
+        q = q.where(Transaction.date.between(start, end))
     result = await db.execute(q)
     return result.scalars().all()
 
@@ -62,17 +74,10 @@ async def get_overview(user_id: CurrentUser, db: DB):
     wallet_outs = []
     total_balance = Decimal("0")
     for w in wallets:
-        bal_result = await db.execute(
-            select(func.coalesce(func.sum(Transaction.amount), 0)).where(
-                Transaction.wallet_id == w.id
-            )
-        )
-        balance = bal_result.scalar() or Decimal("0")
-        out = WalletOut.model_validate(w)
-        out.balance = balance
+        out = await wallet_out(db, w)
         wallet_outs.append(out)
         if w.type == "cash":
-            total_balance += balance  # only liquid balance for autonomy calc
+            total_balance += out.balance  # only liquid balance for autonomy calc
 
     # Debt total
     debt_result = await db.execute(

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { supabase } from '$lib/supabase';
-	import { Satellite, Loader2, Mail, CheckCircle2, RotateCcw, KeyRound } from 'lucide-svelte';
+	import { Loader2, Mail, CheckCircle2, RotateCcw, KeyRound } from 'lucide-svelte';
 
 	type Step = 'login' | 'register' | 'confirm' | 'forgot' | 'reset';
 	let step = $state<Step>('login');
@@ -169,7 +169,7 @@
 				{:else if step === 'forgot' || step === 'reset'}
 					<KeyRound size={22} class="text-primary" />
 				{:else}
-					<Satellite size={22} class="text-primary" />
+					<KeyRound size={22} style="color: var(--gold, var(--color-primary))" />
 				{/if}
 			</div>
 			<div class="text-center">
@@ -451,7 +451,7 @@
 
 <style>
 	.login-bg {
-		background: var(--color-base-100);
+		background: transparent; /* o body (degradê do tema) aparece */
 	}
 
 	.glow-orb {

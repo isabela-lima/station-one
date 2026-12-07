@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { X, Upload, Loader2, CheckCircle2, AlertTriangle } from 'lucide-svelte';
 	import * as api from '$lib/api';
-	import { CATEGORY_LABELS, KIND_LABELS, kindHasCategory } from '$lib/finance';
+	import { CATEGORY_LABELS, KIND_LABELS, brDate, kindHasCategory, monthLabel } from '$lib/finance';
 	import type {
 		ExpenseCategory,
 		ImportPreview,
@@ -15,8 +15,8 @@
 		onImported
 	}: {
 		open: boolean;
-		/** Chamado depois de gravar, para o painel recarregar carteiras e lançamentos */
-		onImported: (result: ImportResult) => void;
+		/** Chamado depois de gravar, com o mês mais importado, para o painel abrir nele */
+		onImported: (result: ImportResult, month: string | null) => void;
 	} = $props();
 
 	type Draft = ImportRow & { include: boolean };
@@ -28,6 +28,21 @@
 	let preview = $state<ImportPreview | null>(null);
 	let drafts = $state<Draft[]>([]);
 	let result = $state<ImportResult | null>(null);
+
+	// Vários arquivos: um de cada vez, na ordem. Cada prévia é lida DEPOIS de gravar o anterior,
+	// para as notas (já importado, buraco entre períodos) enxergarem o que acabou de entrar.
+	type Done = {
+		name: string;
+		imported: number;
+		skipped: number;
+		balance: string | null;
+		error?: string;
+	};
+	let queue = $state<File[]>([]);
+	let position = $state(0);
+	let finished = $state<Done[]>([]);
+	let monthCounts = new Map<string, number>();
+	const hasNext = $derived(position + 1 < queue.length);
 
 	const selected = $derived(drafts.filter((d) => d.include));
 	const duplicates = $derived(drafts.filter((d) => d.duplicate).length);
@@ -52,6 +67,10 @@
 		preview = null;
 		drafts = [];
 		result = null;
+		queue = [];
+		position = 0;
+		finished = [];
+		monthCounts = new Map();
 	}
 
 	function close() {
@@ -59,26 +78,60 @@
 		if (phase !== 'saving') reset();
 	}
 
-	async function readFile(file: File | undefined) {
-		if (!file) return;
+	/** Recebe os arquivos escolhidos/soltos e começa pelo primeiro */
+	function start(files: FileList | File[] | null | undefined) {
+		const list = [...(files ?? [])].filter((f) => /\.(ofx|pdf)$/i.test(f.name));
+		if (list.length === 0) {
+			error = 'Escolha arquivos OFX ou PDF (fatura).';
+			return;
+		}
+		reset();
+		queue = list;
+		loadAt(0);
+	}
+
+	async function loadAt(i: number) {
+		position = i;
 		error = '';
 		phase = 'reading';
+		const file = queue[i];
 		try {
 			const p = await api.finance.imports.preview(file);
+			// A API manda Decimal como texto ("-10.00"): converte aqui, senão a soma vira texto (NaN)
+			p.ledger_balance = p.ledger_balance == null ? null : Number(p.ledger_balance);
 			preview = p;
 			// O que já foi importado vem desmarcado
-			drafts = p.rows.map((r) => ({ ...r, include: !r.duplicate }));
+			drafts = p.rows.map((r) => ({ ...r, amount: Number(r.amount), include: !r.duplicate }));
 			phase = 'review';
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Não consegui ler o arquivo.';
-			phase = 'pick';
+			const message = e instanceof Error ? e.message : 'Não consegui ler o arquivo.';
+			if (queue.length === 1) {
+				error = message;
+				phase = 'pick';
+				return;
+			}
+			// Em lote, um arquivo ruim não trava os outros: anota e segue
+			finished.push({ name: file.name, imported: 0, skipped: 0, balance: null, error: message });
+			advance();
 		}
+	}
+
+	/** Próximo arquivo da fila, ou o resumo final */
+	function advance() {
+		if (hasNext) loadAt(position + 1);
+		else finish();
+	}
+
+	function finish() {
+		phase = 'done';
+		const top = [...monthCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+		if (result) onImported(result, top);
 	}
 
 	function onDrop(e: DragEvent) {
 		e.preventDefault();
 		dragging = false;
-		readFile(e.dataTransfer?.files?.[0]);
+		start(e.dataTransfer?.files);
 	}
 
 	function setKind(d: Draft, kind: TransactionKind) {
@@ -112,19 +165,35 @@
 					kind: d.kind,
 					category: d.category,
 					installment_num: d.installment_num,
-					installment_total: d.installment_total
+					installment_total: d.installment_total,
+					posted: d.posted
 				})),
-				...(preview.opening_balance && preview.opening_date
-					? { opening_balance: preview.opening_balance, opening_date: preview.opening_date }
+				// O saldo que o banco informa ancora o saldo da conta, em qualquer ordem de envio
+				...(preview.ledger_balance != null && preview.ledger_date
+					? { checkpoint: { as_of: preview.ledger_date, balance: preview.ledger_balance } }
 					: {})
 			});
-			phase = 'done';
-			onImported(result);
+			for (const d of selected)
+				monthCounts.set(d.date.slice(0, 7), (monthCounts.get(d.date.slice(0, 7)) ?? 0) + 1);
+			finished.push({
+				name: queue[position].name,
+				imported: result.imported,
+				skipped: result.skipped,
+				balance: w.type === 'card' ? null : `${w.name}: ${money(Number(result.balance))}`
+			});
+			advance();
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Não consegui importar.';
 			phase = 'review';
 		}
 	}
+
+	/** Quantos lançamentos há em cada mês do arquivo */
+	const byMonth = $derived(
+		[...new Set(drafts.map((d) => d.date.slice(0, 7)))]
+			.sort()
+			.map((m) => ({ month: m, count: drafts.filter((d) => d.date.startsWith(m)).length }))
+	);
 
 	const money = (v: number) =>
 		new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -152,8 +221,9 @@
 
 		{#if phase === 'pick' || phase === 'reading'}
 			<p class="muted">
-				Arraste o arquivo do banco: <strong>OFX</strong> (BB, Nubank: conta ou cartão) ou o
-				<strong>PDF da fatura do BB</strong>. Você revisa tudo antes de gravar.
+				Arraste os arquivos do banco (pode ser mais de um): <strong>OFX</strong> (BB, Nubank: conta
+				ou cartão) ou o <strong>PDF da fatura do BB</strong>. Você revisa um de cada vez antes de
+				gravar.
 			</p>
 			<label
 				class="drop"
@@ -168,26 +238,46 @@
 				<input
 					type="file"
 					accept=".ofx,.pdf,application/pdf"
+					multiple
 					class="sr-only"
 					disabled={phase === 'reading'}
-					onchange={(e) => readFile(e.currentTarget.files?.[0])}
+					onchange={(e) => {
+						start(e.currentTarget.files);
+						e.currentTarget.value = ''; // permite escolher o mesmo arquivo de novo
+					}}
 				/>
 				{#if phase === 'reading'}
-					<Loader2 size={22} class="animate-spin" /> Lendo o arquivo…
+					<Loader2 size={22} class="animate-spin" /> Lendo {queue.length > 1
+						? `o arquivo ${position + 1} de ${queue.length}`
+						: 'o arquivo'}…
 				{:else}
-					<Upload size={22} /> Toque para escolher ou solte o arquivo aqui
+					<Upload size={22} /> Toque para escolher ou solte os arquivos aqui
 				{/if}
 			</label>
 			{#if error}<div class="error-box" role="alert">{error}</div>{/if}
 		{:else if (phase === 'review' || phase === 'saving') && preview}
 			<div class="head">
 				<div>
+					{#if queue.length > 1}
+						<div class="muted">
+							Arquivo {position + 1} de {queue.length} · {queue[position].name}
+						</div>
+					{/if}
 					<div class="font-semibold">{preview.title}</div>
 					<div class="muted">
-						{preview.wallet.emoji}
-						{preview.wallet.name}
-						{#if preview.wallet.id}· carteira existente{:else}· <strong>carteira nova</strong>,
-							criada ao importar{/if}
+						Conta: {preview.wallet.emoji}
+						<strong>{preview.wallet.name}</strong>
+						{#if preview.wallet.id}· já existe{:else}· <strong>nova</strong>, criada ao importar{/if}
+					</div>
+					{#if preview.period_start && preview.period_end}
+						<div class="muted">
+							Período: {brDate(preview.period_start)} a {brDate(preview.period_end)}
+						</div>
+					{/if}
+					<div class="months">
+						{#each byMonth as m}
+							<span class="month-chip">{monthLabel(m.month)} · {m.count}</span>
+						{/each}
 					</div>
 				</div>
 			</div>
@@ -195,12 +285,9 @@
 			{#each preview.warnings as w}
 				<div class="warn-box" role="alert"><AlertTriangle size={16} /> {w}</div>
 			{/each}
-			{#if preview.opening_balance}
-				<p class="muted">
-					Vou criar um <strong>saldo inicial de {money(preview.opening_balance)}</strong> para o saldo
-					do app bater com o do banco (o que já havia antes deste arquivo).
-				</p>
-			{/if}
+			{#each preview.notes as n}
+				<p class="muted">{n}</p>
+			{/each}
 			{#if duplicates > 0}
 				<p class="muted">
 					{duplicates} lançamento{duplicates > 1 ? 's' : ''} já importado{duplicates > 1 ? 's' : ''}
@@ -252,8 +339,25 @@
 					{#if moved}<span class="muted">{moved} sem contar (transferências/aplicações)</span>{/if}
 				</div>
 				<div class="flex gap-2">
+					{#if hasNext}
+						<button
+							type="button"
+							class="ghost-btn"
+							disabled={phase === 'saving'}
+							onclick={() => {
+								finished.push({
+									name: queue[position].name,
+									imported: 0,
+									skipped: 0,
+									balance: null,
+									error: 'Pulado'
+								});
+								advance();
+							}}>Pular este</button
+						>
+					{/if}
 					<button type="button" class="ghost-btn" disabled={phase === 'saving'} onclick={reset}
-						>Outro arquivo</button
+						>{queue.length > 1 ? 'Recomeçar' : 'Outro arquivo'}</button
 					>
 					<button
 						type="button"
@@ -266,17 +370,26 @@
 					</button>
 				</div>
 			</div>
-		{:else if phase === 'done' && result}
+		{:else if phase === 'done'}
 			<div class="done">
 				<CheckCircle2 size={36} style="color: var(--color-success)" />
-				<p>
-					<strong>{result.imported}</strong> lançamento{result.imported === 1 ? '' : 's'} importado{result.imported ===
-					1
-						? ''
-						: 's'}{#if result.skipped > 0}, {result.skipped} já existia{result.skipped > 1
-							? 'm'
-							: ''}{/if}.
-				</p>
+				<ul class="summary">
+					{#each finished as f}
+						<li>
+							<strong>{f.name}</strong>
+							{#if f.error}
+								<span class="muted">· {f.error}</span>
+							{:else}
+								· {f.imported} lançamento{f.imported === 1 ? '' : 's'} importado{f.imported === 1
+									? ''
+									: 's'}{#if f.skipped > 0}, {f.skipped} já existia{f.skipped > 1 ? 'm' : ''}{/if}
+							{/if}
+						</li>
+					{/each}
+				</ul>
+				{#each finished.filter((f) => f.balance) as f}
+					<p class="muted">Saldo atual · <strong>{f.balance}</strong></p>
+				{/each}
 				<button type="button" class="primary-btn" onclick={close}>Fechar</button>
 			</div>
 		{/if}
@@ -330,6 +443,26 @@
 		margin: 0;
 		font-size: 13px;
 		color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+	}
+	.summary {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 14px;
+		text-align: left;
+	}
+	.months {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 8px;
+	}
+	.month-chip {
+		padding: 2px 10px;
+		border-radius: 999px;
+		font-size: 12px;
+		text-transform: capitalize;
+		background: color-mix(in oklab, var(--color-primary) 14%, transparent);
 	}
 	.drop {
 		display: flex;

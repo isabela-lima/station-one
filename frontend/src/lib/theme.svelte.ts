@@ -3,10 +3,11 @@
 // paint por um script inline em app.html; aqui só mantemos o estado
 // reativo e persistimos a escolha.
 
-export type ThemeId = 'orbita' | 'diario' | 'painel';
+export type ThemeId = 'herta' | 'herta-claro' | 'diario' | 'painel';
 
 export const THEMES: { id: ThemeId; label: string; description: string }[] = [
-	{ id: 'orbita', label: 'Órbita', description: 'Escuro, espacial' },
+	{ id: 'herta', label: 'Herta', description: 'Escuro, violeta, estação espacial' },
+	{ id: 'herta-claro', label: 'Herta clara', description: 'Creme, violeta e dourado' },
 	{ id: 'diario', label: 'Diário', description: 'Escuro, minimalista' },
 	{ id: 'painel', label: 'Painel', description: 'Claro, colorido' }
 ];
@@ -18,9 +19,9 @@ function isThemeId(value: unknown): value is ThemeId {
 }
 
 function initialTheme(): ThemeId {
-	if (typeof document === 'undefined') return 'orbita';
+	if (typeof document === 'undefined') return 'herta';
 	const current = document.documentElement.dataset.theme;
-	return isThemeId(current) ? current : 'orbita';
+	return isThemeId(current) ? current : 'herta';
 }
 
 export const theme = $state<{ current: ThemeId }>({ current: initialTheme() });

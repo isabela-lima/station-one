@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-WalletType = Literal["cash", "vr", "inflow", "card"]
+WalletType = Literal["cash", "vr", "inflow", "card", "invest"]
 CategoryType = Literal[
     "food", "transport", "health", "personal", "debt", "savings", "pharma", "other",
     "salary", "extra_income", "subscriptions", "shopping", "leisure", "bills", "travel",
@@ -23,6 +23,21 @@ class WalletCreate(BaseModel):
     external_id: str | None = None
 
 
+class WalletGap(BaseModel):
+    start: Date  # saldo do banco anterior
+    end: Date  # saldo do banco seguinte
+    missing: Decimal  # diferença que os lançamentos importados não explicam
+
+
+class HoldingOut(BaseModel):
+    symbol: str
+    name: str
+    quantity: Decimal
+    price: Decimal | None = None  # R$ por unidade; None se a cotação falhou
+    value: Decimal | None = None
+    change_pct: Decimal | None = None  # variação da cotação vs. o último dia registrado antes de hoje
+
+
 class WalletOut(BaseModel):
     model_config = {"from_attributes": True}
 
@@ -34,7 +49,36 @@ class WalletOut(BaseModel):
     currency: str
     institution: str | None = None
     created_at: datetime
-    balance: Decimal = Decimal("0")  # computed field, injected by router
+    balance: Decimal = Decimal("0")  # computed field, injected by router (já inclui a reserva)
+    holdings: list[HoldingOut] = []  # carteira de investimento: moedas e valor pela cotação
+    value_history: list[Decimal] = []  # valor da carteira por dia (últimos 30) com as quantidades de hoje
+    monthly_goal: Decimal | None = None
+    saved_this_month: Decimal | None = None  # variação do valor desde o último registro de meses anteriores
+    invested: Decimal | None = None  # compras − vendas de cripto nos extratos da mesma instituição
+    reserve: Decimal | None = None  # Rende Fácil hoje: informado + movimentos depois da data
+    reserve_as_of: Date | None = None  # data em que o usuário informou a reserva
+    balance_as_of: Date | None = None  # data do último saldo informado pelo banco
+    gaps: list[WalletGap] = []  # intervalos em que faltam lançamentos
+
+
+class ReserveSet(BaseModel):
+    balance: Decimal
+    as_of: Date
+
+
+class ValueSet(BaseModel):
+    value: Decimal
+    as_of: Date
+
+
+class GoalSet(BaseModel):
+    monthly: Decimal | None = None  # None remove a meta
+
+
+class HoldingSet(BaseModel):
+    symbol: str
+    quantity: Decimal | None = None  # quantas moedas...
+    value_brl: Decimal | None = None  # ...ou quanto vale em reais hoje (a quantidade sai da cotação)
 
 
 class WalletBalance(BaseModel):

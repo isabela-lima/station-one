@@ -99,12 +99,12 @@
 				fetchWeather(lat, lon);
 			},
 			() => {
-				/* permissão negada — ok */
+				/* perprojeto negada — ok */
 			}
 		);
 	}
 
-	let activeSection = $state<Section>('today');
+	let activeSection = $state<Section>('finance');
 	let selectedType = $state<FormType>('task');
 	let createOpen = $state(false);
 	let createKind = $state<CreatableSection>('operations');
@@ -169,9 +169,9 @@
 
 	// ─── Derived ──────────────────────────────────────
 	const completedTasks = $derived(items.filter((i) => i.type === 'task' && i.completed));
-	/** Nome para a saudação: só o primeiro nome do perfil; sem nome no perfil, "Comandante" */
-	const firstName = $derived(profileName?.trim().split(/\s+/)[0] || 'Comandante');
-	/** Operações: pendentes por urgência (atrasadas, hoje, próximas, sem prazo); concluídas no fim */
+	/** Nome para a saudação: só o primeiro nome do perfil; sem nome no perfil, saúda sem nome */
+	const firstName = $derived(profileName?.trim().split(/\s+/)[0] ?? '');
+	/** Tarefas: pendentes por urgência (atrasadas, hoje, próximas, sem prazo); concluídas no fim */
 	const sortedTasks = $derived(
 		[...items].sort((a, b) =>
 			a.completed !== b.completed
@@ -293,13 +293,13 @@
 		}
 	}
 
-	// ─── Handlers: Missões ───────────────────────────
+	// ─── Handlers: Projetos ───────────────────────────
 	async function handleDeleteGoal(goalId: string) {
 		if (pendingIds.has(goalId)) return;
 		const goal = goals.find((g) => g.id === goalId);
 		if (
 			!goal ||
-			!confirm(`Apagar a missão "${goal.title}"? As tarefas dela continuam, sem missão.`)
+			!confirm(`Apagar o projeto "${goal.title}"? As tarefas dele continuam, sem projeto.`)
 		)
 			return;
 		const goalIndex = goals.indexOf(goal);
@@ -309,13 +309,13 @@
 		setPending(goalId, true);
 		try {
 			await api.goals.delete(goalId); // o banco desvincula as tarefas (ON DELETE SET NULL)
-			showToast('Missão removida.');
+			showToast('Projeto removido.');
 		} catch {
 			const next = [...goals];
 			next.splice(Math.min(goalIndex, next.length), 0, goal);
 			goals = next;
 			items = items.map((i) => (unlinked.has(i.id) ? { ...i, goal_id: goalId } : i));
-			showToast('Erro ao remover missão.', 'error');
+			showToast('Erro ao remover projeto.', 'error');
 		} finally {
 			setPending(goalId, false);
 		}
@@ -367,7 +367,7 @@
 			habits = habits.map((h) => (h.id === id ? updated : h));
 		} catch {
 			habits = habits.map((h) => (h.id === id ? before : h));
-			showToast('Erro ao atualizar protocolo.', 'error');
+			showToast('Erro ao atualizar hábito.', 'error');
 		} finally {
 			setPending(id, false);
 		}
@@ -379,9 +379,9 @@
 		try {
 			await api.habits.delete(id);
 			habits = habits.filter((h) => h.id !== id);
-			showToast('Protocolo removido.');
+			showToast('Hábito removido.');
 		} catch {
-			showToast('Erro ao remover protocolo.', 'error');
+			showToast('Erro ao remover hábito.', 'error');
 		} finally {
 			setPending(id, false);
 		}
@@ -429,7 +429,7 @@
 				case 'goal': {
 					const created = await api.goals.create({ title: payload.title });
 					goals = [...goals, created];
-					showToast('Missão criada!');
+					showToast('Projeto criado!');
 					break;
 				}
 				case 'wishlist': {
@@ -472,7 +472,7 @@
 				case 'habit': {
 					const created = await api.habits.create({ name: payload.name, emoji: payload.emoji });
 					habits = [...habits, created];
-					showToast('Protocolo criado! 🔥');
+					showToast('Hábito criado! 🔥');
 					break;
 				}
 			}
@@ -497,7 +497,7 @@
 			}
 
 			profileName = session.user.user_metadata?.name ?? null;
-			userName = profileName ?? session.user.email?.split('@')[0] ?? 'Astronauta';
+			userName = profileName ?? session.user.email?.split('@')[0] ?? 'Você';
 			updateDateTime();
 			timer = setInterval(updateDateTime, 1000);
 			initWeather();
@@ -622,7 +622,7 @@
 					<!-- Texto montado numa expressão só: espaços soltos aqui eram engolidos ao formatar -->
 					{currentDate}{weather ? ` · ${weather.emoji} ${weather.temp}°C` : ''}
 				</p>
-				<h1 class="font-display hero-title">{greeting}, {firstName}.</h1>
+				<h1 class="font-display hero-title">{greeting}{firstName ? `, ${firstName}` : ''}.</h1>
 			</div>
 			<div class="flex flex-wrap gap-3">
 				<div class="hero-stat">
@@ -729,7 +729,7 @@
 						{#if goals.length === 0}
 							<div class="empty-state">
 								<Target size={28} />
-								<p>Nenhuma missão ainda.<br />Defina seus objetivos de longo prazo.</p>
+								<p>Nenhum projeto ainda.<br />Defina seus objetivos de longo prazo.</p>
 							</div>
 						{/if}
 					</div>
@@ -755,7 +755,7 @@
 						{#if habits.length === 0}
 							<div class="empty-state">
 								<FlameKindling size={28} />
-								<p>Nenhum protocolo ainda.<br />Construa seus hábitos diários.</p>
+								<p>Nenhum hábito ainda.<br />Construa seus hábitos diários.</p>
 							</div>
 						{/if}
 					</div>

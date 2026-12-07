@@ -26,14 +26,17 @@ export type CreatableSection = Exclude<Section, 'today' | 'journal' | 'settings'
 
 /** Ordem da navegação; `color` mapeia para a classe .sec-<color> (tokens do tema) */
 export const SECTIONS = [
-	{ id: 'today', label: 'Hoje', color: 'today', Icon: Sun },
-	{ id: 'operations', label: 'Operações', color: 'ops', Icon: Zap },
-	{ id: 'missions', label: 'Missões', color: 'missions', Icon: Target },
-	{ id: 'protocols', label: 'Protocolos', color: 'protocols', Icon: FlameKindling },
-	{ id: 'journal', label: 'Diário', color: 'journal', Icon: BookOpen },
 	{ id: 'finance', label: 'Finanças', color: 'finance', Icon: LineChart },
+	{ id: 'today', label: 'Hoje', color: 'today', Icon: Sun },
+	{ id: 'operations', label: 'Tarefas', color: 'ops', Icon: Zap },
+	{ id: 'missions', label: 'Projetos', color: 'missions', Icon: Target },
+	{ id: 'protocols', label: 'Hábitos', color: 'protocols', Icon: FlameKindling },
+	{ id: 'journal', label: 'Diário', color: 'journal', Icon: BookOpen },
 	{ id: 'wishlist', label: 'Wishlist', color: 'wishlist', Icon: ShoppingBag }
 ] as const satisfies readonly { id: Section; label: string; color: string; Icon: unknown }[];
+
+/** Seções ligadas no menu. Foco atual: só Finanças; para religar um módulo, inclua o id aqui. */
+export const ENABLED_SECTIONS: readonly Section[] = ['finance'];
 
 /** Páginas que não aparecem nos chips (abertas pelo menu do avatar) */
 export const HIDDEN_SECTIONS = [
@@ -71,7 +74,7 @@ export type FormPayload =
 	| {
 			kind: 'wallet';
 			name: string;
-			type: 'cash' | 'vr' | 'inflow';
+			type: 'cash' | 'vr' | 'inflow' | 'invest';
 			emoji: string;
 			currency: string;
 	  }

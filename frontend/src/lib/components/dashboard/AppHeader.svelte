@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Plus, LogOut, Check, Sparkles, Settings } from 'lucide-svelte';
 	import { THEMES, theme, setTheme } from '$lib/theme.svelte';
-	import { SECTIONS, type Section } from './types';
+	import { ENABLED_SECTIONS, SECTIONS, type Section } from './types';
 
 	let {
 		activeSection = $bindable<Section>(),
@@ -28,7 +28,7 @@
 
 <header class="flex flex-wrap items-center justify-between gap-3">
 	<nav aria-label="Seções" class="chips flex gap-2 overflow-x-auto">
-		{#each SECTIONS as s (s.id)}
+		{#each SECTIONS.filter((s) => ENABLED_SECTIONS.includes(s.id)) as s (s.id)}
 			<button
 				type="button"
 				class="chip sec-{s.color}"

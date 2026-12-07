@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="orbita">
+<html lang="pt-BR" data-theme="herta">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -12,18 +12,19 @@
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-title" content="Station One" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-		<meta name="theme-color" content="#0b0d14" />
+		<meta name="theme-color" content="#0c0a1c" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 		<link
-			href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Syncopate:wght@700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap"
 			rel="stylesheet"
 		/>
 		<script>
 			// Aplica o tema salvo antes do primeiro paint (evita piscar o tema padrão)
 			try {
-				const t = localStorage.getItem('station-theme');
-				if (t === 'orbita' || t === 'diario' || t === 'painel')
+				let t = localStorage.getItem('station-theme');
+				if (t === 'orbita') t = 'herta'; // tema antigo
+				if (t === 'herta' || t === 'herta-claro' || t === 'diario' || t === 'painel')
 					document.documentElement.dataset.theme = t;
 			} catch {}
 		</script>

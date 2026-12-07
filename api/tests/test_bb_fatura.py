@@ -9,6 +9,7 @@ from bb_fatura import FaturaError, parse_fatura, parse_fatura_text
 FATURA = """
    Vencimento                                  Resumo da fatura
    15/01/2027
+   Fatura fechada em   05/01/2027
    Valor  R$100,00
  Lançamentos nesta fatura
    Pessoa Teste  (Cartão 1234)

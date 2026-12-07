@@ -14,6 +14,9 @@ import type {
 	ImportPreview,
 	ImportResult,
 	ImportRow,
+	MonthSummary,
+	Health,
+	Insights,
 	Goal,
 	Habit,
 	HealthLog,
@@ -92,7 +95,7 @@ export const items = {
 	delete: (id: string) => request<void>(`/items/${id}`, { method: 'DELETE' })
 };
 
-// ─── Diário de bordo ────────────────────────────────────
+// ─── Diário ────────────────────────────────────
 
 export const journal = {
 	today: () => request<JournalDay>('/journal/today'),
@@ -144,6 +147,9 @@ export const wishlist = {
 // ─── Finance ──────────────────────────────────────────────
 
 export const finance = {
+	summary: (month: string) => request<MonthSummary>(`/finance/summary?month=${month}`),
+	health: () => request<Health>('/finance/health'),
+	insights: (month: string) => request<Insights>(`/finance/insights?month=${month}`),
 	imports: {
 		preview: (file: File) => {
 			const form = new FormData();
@@ -166,9 +172,9 @@ export const finance = {
 				| 'category'
 				| 'installment_num'
 				| 'installment_total'
+				| 'posted'
 			>[];
-			opening_balance?: number;
-			opening_date?: string;
+			checkpoint?: { as_of: string; balance: number };
 		}) =>
 			request<ImportResult>('/finance/import/commit', {
 				method: 'POST',
@@ -181,13 +187,33 @@ export const finance = {
 		list: () => request<Wallet[]>('/finance/wallets'),
 		create: (body: { name: string; type: string; emoji?: string; currency?: string }) =>
 			request<Wallet>('/finance/wallets', { method: 'POST', body: JSON.stringify(body) }),
+		setGoal: (id: string, monthly: number | null) =>
+			request<Wallet>(`/finance/wallets/${id}/goal`, {
+				method: 'PUT',
+				body: JSON.stringify({ monthly })
+			}),
+		setValue: (id: string, body: { value: number; as_of: string }) =>
+			request<Wallet>(`/finance/wallets/${id}/value`, {
+				method: 'PUT',
+				body: JSON.stringify(body)
+			}),
+		setHolding: (id: string, body: { symbol: string; quantity?: number; value_brl?: number }) =>
+			request<Wallet>(`/finance/wallets/${id}/holdings`, {
+				method: 'PUT',
+				body: JSON.stringify(body)
+			}),
+		setReserve: (id: string, body: { balance: number; as_of: string }) =>
+			request<Wallet>(`/finance/wallets/${id}/reserve`, {
+				method: 'PUT',
+				body: JSON.stringify(body)
+			}),
 		balance: (id: string) => request<{ balance: number }>(`/finance/wallets/${id}/balance`),
 		suggest: (category: string) =>
 			request<WalletSuggestion>(`/finance/wallets/suggest?category=${category}`)
 	},
 
 	transactions: {
-		list: (params?: { wallet_id?: string; category?: string }) => {
+		list: (params?: { wallet_id?: string; category?: string; month?: string; limit?: number }) => {
 			const q = new URLSearchParams(params as Record<string, string>);
 			return request<Transaction[]>(`/finance/transactions?${q}`);
 		},

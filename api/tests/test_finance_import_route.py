@@ -44,7 +44,8 @@ def test_preview_ofx_account_returns_json_with_suggestions(client):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["source"] == "ofx-account" and body["wallet"]["id"] is None
-    assert body["opening_balance"] == "14.00"  # Decimal vira texto no JSON
+    assert body["ledger_balance"] == "74.50"  # Decimal vira texto no JSON
+    assert body["ledger_date"] == "2027-01-10"
     assert {row["kind"] for row in body["rows"]} == {"expense", "transfer"}
 
 

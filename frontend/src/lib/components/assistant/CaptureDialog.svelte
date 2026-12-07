@@ -234,9 +234,9 @@
 									>
 									{#if goals.length > 0}
 										<label class="mini"
-											>Missão
+											>Projeto
 											<select class="field" bind:value={d.goal_id}>
-												<option value={null}>Sem missão</option>
+												<option value={null}>Sem projeto</option>
 												{#each goals as g (g.id)}<option value={g.id}>{g.title}</option>{/each}
 											</select>
 										</label>
