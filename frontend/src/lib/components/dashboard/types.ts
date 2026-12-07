@@ -35,6 +35,9 @@ export const SECTIONS = [
 	{ id: 'wishlist', label: 'Wishlist', color: 'wishlist', Icon: ShoppingBag }
 ] as const satisfies readonly { id: Section; label: string; color: string; Icon: unknown }[];
 
+/** Seções ligadas no menu. Foco atual: só Finanças; para religar um módulo, inclua o id aqui. */
+export const ENABLED_SECTIONS: readonly Section[] = ['finance'];
+
 /** Páginas que não aparecem nos chips (abertas pelo menu do avatar) */
 export const HIDDEN_SECTIONS = [
 	{ id: 'settings', label: 'Configurações', color: 'today', Icon: Settings }

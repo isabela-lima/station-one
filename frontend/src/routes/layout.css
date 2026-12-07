@@ -142,6 +142,7 @@
 	--tile-shadow: 0 10px 36px -16px rgba(122, 82, 255, 0.45);
 	--tile-accent-w: 2px;
 	--hero-size: 2.25rem;
+	--gold: #e2bb6b;
 }
 
 [data-theme='diario'] {
@@ -257,17 +258,15 @@
 }
 
 [data-theme='herta'] body {
-	/* Estação: brilho violeta nos cantos + grade fina de laboratório */
+	/* Estação: degradê violeta (escuro em cima, lilás embaixo) + círculos finos de relógio/astrolábio */
 	background-image:
-		radial-gradient(900px 500px at 85% -10%, rgba(183, 155, 255, 0.16), transparent 60%),
-		radial-gradient(700px 420px at -5% 110%, rgba(244, 169, 255, 0.1), transparent 60%),
-		linear-gradient(rgba(183, 155, 255, 0.045) 1px, transparent 1px),
-		linear-gradient(90deg, rgba(183, 155, 255, 0.045) 1px, transparent 1px);
-	background-size:
-		auto,
-		auto,
-		44px 44px,
-		44px 44px;
+		radial-gradient(800px 480px at -5% 105%, rgba(167, 130, 240, 0.35), transparent 62%),
+		repeating-radial-gradient(
+			circle at 92% 8%,
+			transparent 0 46px,
+			rgba(214, 199, 255, 0.07) 46px 47px
+		),
+		linear-gradient(160deg, #150c30 0%, #22154a 50%, #33215f 100%);
 	background-attachment: fixed;
 }
 
@@ -302,6 +301,30 @@ body {
 		inset 0 var(--tile-accent-w) 0 var(--sec, transparent),
 		var(--tile-shadow);
 	min-width: 0;
+}
+
+/* Etiqueta de seção: retângulo violeta com quadradinhos nas pontas (como nos banners do jogo) */
+.tag-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 5px 12px;
+	background: color-mix(in oklab, var(--color-primary) 55%, #1a1038);
+	color: #fff;
+	font: 700 11px/1 var(--font-display);
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+}
+.tag-label::before,
+.tag-label::after {
+	content: '';
+	width: 5px;
+	height: 5px;
+	background: #fff;
+}
+
+[data-theme='herta'] .tile {
+	background: linear-gradient(180deg, rgba(30, 20, 66, 0.9), rgba(21, 14, 48, 0.92));
 }
 
 /* ─── Card interno (itens de lista dentro de tiles e páginas de seção) ─── */

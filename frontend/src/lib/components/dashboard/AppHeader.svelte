@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { Plus, LogOut, Check, Sparkles, Settings, ChevronDown } from 'lucide-svelte';
+	import { Plus, LogOut, Check, Sparkles, Settings } from 'lucide-svelte';
 	import { THEMES, theme, setTheme } from '$lib/theme.svelte';
-	import { SECTIONS, type Section } from './types';
+	import { ENABLED_SECTIONS, SECTIONS, type Section } from './types';
 
 	let {
 		activeSection = $bindable<Section>(),
@@ -20,12 +20,6 @@
 	} = $props();
 
 	let menu = $state<HTMLDetailsElement | null>(null);
-	let more = $state<HTMLDetailsElement | null>(null);
-
-	// O app gira em torno de Finanças; o resto fica no menu "Mais".
-	const main = SECTIONS.filter((s) => s.id === 'finance');
-	const others = SECTIONS.filter((s) => s.id !== 'finance');
-	const activeOther = $derived(others.find((s) => s.id === activeSection));
 
 	function closeMenu() {
 		if (menu) menu.open = false;
@@ -33,47 +27,20 @@
 </script>
 
 <header class="flex flex-wrap items-center justify-between gap-3">
-	<div class="flex items-center gap-2">
-		<nav aria-label="Seções" class="chips flex gap-2 overflow-x-auto">
-			{#each main as s (s.id)}
-				<button
-					type="button"
-					class="chip sec-{s.color}"
-					class:active={activeSection === s.id}
-					aria-current={activeSection === s.id ? 'page' : undefined}
-					onclick={() => (activeSection = s.id)}
-				>
-					<s.Icon size={15} strokeWidth={2.2} />
-					{s.label}
-				</button>
-			{/each}
-		</nav>
-		<details class="relative" bind:this={more}>
-			<summary
-				class="chip sec-{activeOther?.color ?? 'today'}"
-				class:active={!!activeOther}
-				style="list-style: none"
+	<nav aria-label="Seções" class="chips flex gap-2 overflow-x-auto">
+		{#each SECTIONS.filter((s) => ENABLED_SECTIONS.includes(s.id)) as s (s.id)}
+			<button
+				type="button"
+				class="chip sec-{s.color}"
+				class:active={activeSection === s.id}
+				aria-current={activeSection === s.id ? 'page' : undefined}
+				onclick={() => (activeSection = s.id)}
 			>
-				{activeOther ? activeOther.label : 'Mais'}
-				<ChevronDown size={14} />
-			</summary>
-			<div class="menu-panel" style="left: 0; right: auto; width: 200px">
-				{#each others as s (s.id)}
-					<button
-						type="button"
-						class="menu-item"
-						onclick={() => {
-							activeSection = s.id;
-							if (more) more.open = false;
-						}}
-					>
-						<s.Icon size={16} />
-						<span class="text-sm">{s.label}</span>
-					</button>
-				{/each}
-			</div>
-		</details>
-	</div>
+				<s.Icon size={15} strokeWidth={2.2} />
+				{s.label}
+			</button>
+		{/each}
+	</nav>
 
 	<!-- ml-auto: quando o cabeçalho quebra de linha (celular), os botões ficam à direita
 	     e o menu do avatar, ancorado na direita, não sai da tela -->
@@ -159,9 +126,6 @@
 		transition:
 			background 0.15s ease,
 			color 0.15s ease;
-	}
-	summary.chip::-webkit-details-marker {
-		display: none;
 	}
 	.chip:hover {
 		background: color-mix(in oklab, var(--sec) 22%, var(--sec-soft));

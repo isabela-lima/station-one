@@ -269,9 +269,9 @@
 				{#each [{ label: 'Patrimônio', value: worth.total, strong: true }, { label: 'Conta corrente', value: worth.checking }, { label: 'Reserva (Rende Fácil)', value: worth.reserve }, { label: 'Investimentos', value: worth.invested }, { label: 'Faturas em aberto', value: -worth.cards }] as t (t.label)}
 					<div
 						class="rounded-xl p-3 {t.strong ? 'col-span-2 md:col-span-1' : ''}"
-						style="background: color-mix(in oklab, var(--color-base-200) 60%, transparent); border: 1px solid color-mix(in oklab, var(--color-primary) {t.strong
-							? 35
-							: 12}%, transparent)"
+						style="background: color-mix(in oklab, var(--color-base-200) 60%, transparent); border: 1px solid {t.strong
+							? 'color-mix(in oklab, var(--gold, var(--color-primary)) 70%, transparent)'
+							: 'color-mix(in oklab, var(--color-primary) 12%, transparent)'}"
 					>
 						<div class="text-[10px] tracking-widest text-base-content/50 uppercase">{t.label}</div>
 						<div
@@ -293,9 +293,7 @@
 			<div>
 				<div class="mb-3 flex items-center gap-2">
 					<WalletIcon size={14} class="text-base-content/40" />
-					<h3 class="text-xs font-semibold tracking-widest text-base-content/50 uppercase">
-						Carteiras
-					</h3>
+					<h3 class="tag-label">Carteiras</h3>
 				</div>
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
 					{#each overview.wallets as wallet (wallet.id)}
@@ -325,9 +323,7 @@
 				<div>
 					<div class="mb-3 flex items-center gap-2">
 						<Lightbulb size={14} class="text-base-content/40" />
-						<h3 class="text-xs font-semibold tracking-widest text-base-content/50 uppercase">
-							Leituras do mês
-						</h3>
+						<h3 class="tag-label">Leituras do mês</h3>
 					</div>
 					<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 						{#each insights.items as it (it.id)}
