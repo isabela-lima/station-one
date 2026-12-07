@@ -3,10 +3,11 @@
 // paint por um script inline em app.html; aqui só mantemos o estado
 // reativo e persistimos a escolha.
 
-export type ThemeId = 'herta' | 'diario' | 'painel';
+export type ThemeId = 'herta' | 'herta-claro' | 'diario' | 'painel';
 
 export const THEMES: { id: ThemeId; label: string; description: string }[] = [
 	{ id: 'herta', label: 'Herta', description: 'Escuro, violeta, estação espacial' },
+	{ id: 'herta-claro', label: 'Herta clara', description: 'Creme, violeta e dourado' },
 	{ id: 'diario', label: 'Diário', description: 'Escuro, minimalista' },
 	{ id: 'painel', label: 'Painel', description: 'Claro, colorido' }
 ];
