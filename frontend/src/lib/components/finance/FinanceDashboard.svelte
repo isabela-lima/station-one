@@ -14,6 +14,7 @@
 	import type {
 		ExpenseCategory,
 		FinanceOverview,
+		Health,
 		ImportResult,
 		Insights,
 		MonthSummary,
@@ -26,6 +27,7 @@
 	let overview = $state<FinanceOverview | null>(null);
 	let summary = $state<MonthSummary | null>(null);
 	let insights = $state<Insights | null>(null);
+	let health = $state<Health | null>(null);
 	let transactions = $state<Transaction[]>([]);
 	let month = $state<string | null>(null);
 	let walletFilter = $state<string | null>(null);
@@ -50,6 +52,7 @@
 			month = target;
 			await loadTransactions();
 			loadInsights();
+			loadHealth();
 		} catch (e) {
 			console.error('Erro ao carregar dados financeiros:', e);
 		} finally {
@@ -64,6 +67,14 @@
 			limit: 1000,
 			...(walletFilter ? { wallet_id: walletFilter } : {})
 		});
+	}
+
+	async function loadHealth() {
+		try {
+			health = await api.finance.health();
+		} catch {
+			health = null;
+		}
 	}
 
 	// Não bloqueia a tela: se falhar, só some o painel.
@@ -252,6 +263,61 @@
 					{/if}
 				</div>
 			</div>
+
+			<!-- Saúde financeira -->
+			{#if health && health.indicators.length}
+				<div>
+					<div class="mb-3 flex items-center gap-2">
+						<h3 class="tag-label">Saúde financeira</h3>
+					</div>
+					<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+						{#each health.indicators as ind (ind.id)}
+							<div
+								class="rounded-xl p-3"
+								style="background: color-mix(in oklab, var(--color-base-200) 60%, transparent); border-left: 3px solid {ind.status ===
+								'good'
+									? 'var(--color-success)'
+									: ind.status === 'warn'
+										? 'var(--color-warning)'
+										: ind.status === 'bad'
+											? 'var(--color-error)'
+											: 'var(--color-info)'}"
+							>
+								<div class="text-[10px] tracking-widest text-base-content/50 uppercase">
+									{ind.label}
+								</div>
+								<div class="mt-1 text-xl font-bold tracking-tight">{ind.value}</div>
+								<div class="mt-1 text-xs text-base-content/60">{ind.detail}</div>
+							</div>
+						{/each}
+					</div>
+					{#if health.commitments.length}
+						{@const max = Math.max(...health.commitments.map((c) => c.amount))}
+						<div
+							class="mt-3 rounded-xl p-3"
+							style="background: color-mix(in oklab, var(--color-base-200) 60%, transparent)"
+						>
+							<div class="mb-2 text-[10px] tracking-widest text-base-content/50 uppercase">
+								Parcelas que ainda vão cobrar, mês a mês
+							</div>
+							{#each health.commitments as c (c.month)}
+								<div class="flex items-center gap-2 py-0.5 text-xs">
+									<span class="w-20 shrink-0 text-base-content/60">{monthLabel(c.month)}</span>
+									<div class="h-2 flex-1 overflow-hidden rounded-full bg-base-300">
+										<div
+											class="h-full rounded-full bg-primary"
+											style="width: {(c.amount / max) * 100}%"
+										></div>
+									</div>
+									<span class="font-mono-num w-24 shrink-0 text-right"
+										>{formatCurrency(c.amount, 'BRL')}</span
+									>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
+			{/if}
 
 			<!-- Leituras do mês -->
 			{#if insights && insights.items.length}

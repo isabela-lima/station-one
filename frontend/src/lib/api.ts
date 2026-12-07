@@ -15,6 +15,7 @@ import type {
 	ImportResult,
 	ImportRow,
 	MonthSummary,
+	Health,
 	Insights,
 	Goal,
 	Habit,
@@ -147,6 +148,7 @@ export const wishlist = {
 
 export const finance = {
 	summary: (month: string) => request<MonthSummary>(`/finance/summary?month=${month}`),
+	health: () => request<Health>('/finance/health'),
 	insights: (month: string) => request<Insights>(`/finance/insights?month=${month}`),
 	imports: {
 		preview: (file: File) => {

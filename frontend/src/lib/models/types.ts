@@ -382,3 +382,17 @@ export interface Insights {
 	month: string;
 	items: Insight[];
 }
+
+export interface HealthIndicator {
+	id: string;
+	label: string;
+	value: string;
+	status: 'good' | 'warn' | 'bad' | 'info';
+	detail: string;
+}
+
+export interface Health {
+	indicators: HealthIndicator[];
+	commitments: { month: string; amount: number }[];
+	commitments_total: number;
+}
