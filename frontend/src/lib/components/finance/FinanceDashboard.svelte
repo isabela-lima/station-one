@@ -4,7 +4,6 @@
 		LineChart,
 		Wallet as WalletIcon,
 		ShieldAlert,
-		Activity,
 		Lightbulb,
 		Upload,
 		ChevronLeft,
@@ -200,70 +199,6 @@
 		</div>
 	{:else if overview}
 		<div class="space-y-6">
-			<!-- Resumo / Autonomy -->
-			<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-				<!-- Runaway HUD -->
-				<div
-					class="relative col-span-1 flex flex-col justify-center overflow-hidden rounded-xl p-5 md:col-span-2"
-					style="background: linear-gradient(135deg, color-mix(in oklab, var(--color-primary) 10%, transparent), color-mix(in oklab, var(--color-info) 5%, transparent)); border: 1px solid color-mix(in oklab, var(--color-primary) 20%, transparent);"
-				>
-					<div class="absolute top-0 right-0 opacity-10">
-						<Activity size={120} />
-					</div>
-					<div
-						class="relative z-10 mb-1 text-xs font-semibold tracking-widest text-primary uppercase"
-					>
-						Autonomia (Runway)
-					</div>
-					<div class="relative z-10 flex items-end gap-2">
-						<span
-							class="text-5xl font-bold tracking-tighter"
-							style="color: var(--color-base-content);">{overview.autonomy.days_of_runway}</span
-						>
-						<span class="mb-1 text-sm tracking-widest text-base-content/50 uppercase">dias</span>
-					</div>
-					<div class="relative z-10 mt-3 flex items-center gap-4 text-xs">
-						<div>
-							<span class="text-base-content/40">Gasto Médio:</span>
-							<span class="font-bold text-base-content/80"
-								>{formatCurrency(
-									overview.autonomy.avg_daily_expense,
-									overview.autonomy.currency
-								)}/dia</span
-							>
-						</div>
-						<div>
-							<span class="text-base-content/40">Livre:</span>
-							<span class="font-bold text-success/80"
-								>{formatCurrency(overview.autonomy.free_balance, overview.autonomy.currency)}</span
-							>
-						</div>
-					</div>
-				</div>
-
-				<!-- Debt alert -->
-				<div
-					class="col-span-1 flex flex-col justify-center rounded-xl p-5"
-					style="background: color-mix(in oklab, var(--color-error) 5%, transparent); border: 1px solid color-mix(in oklab, var(--color-error) 20%, transparent);"
-				>
-					<div
-						class="mb-1 flex items-center gap-1 text-xs font-semibold tracking-widest text-error uppercase"
-					>
-						<ShieldAlert size={14} /> Dívidas Ativas
-					</div>
-					<div class="mt-1 text-2xl font-bold tracking-tight text-error">
-						{formatCurrency(overview.total_debt, 'BRL')}
-					</div>
-					<div class="mt-2 text-[10px] text-base-content/40">
-						{#if overview.alerts.length > 0}
-							<div class="font-medium text-warning">{overview.alerts[0]}</div>
-						{:else}
-							Sem alertas críticos.
-						{/if}
-					</div>
-				</div>
-			</div>
-
 			<!-- Patrimônio -->
 			<div class="grid grid-cols-2 gap-3 md:grid-cols-5">
 				{#each [{ label: 'Patrimônio', value: worth.total, strong: true }, { label: 'Conta corrente', value: worth.checking }, { label: 'Reserva (Rende Fácil)', value: worth.reserve }, { label: 'Investimentos', value: worth.invested }, { label: 'Faturas em aberto', value: -worth.cards }] as t (t.label)}
@@ -275,7 +210,7 @@
 					>
 						<div class="text-[10px] tracking-widest text-base-content/50 uppercase">{t.label}</div>
 						<div
-							class="mt-1 text-lg font-bold tracking-tight"
+							class="mt-1 font-bold tracking-tight {t.strong ? 'text-3xl' : 'text-lg'}"
 							style="color: {t.value < 0 ? 'var(--color-error)' : 'var(--color-base-content)'}"
 						>
 							{formatCurrency(t.value, 'BRL')}
